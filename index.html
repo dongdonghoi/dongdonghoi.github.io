@@ -143,7 +143,7 @@
             <h1 class="text-lg sm:text-xl font-bold text-slate-900 tracking-tight">일본어 단어 누적 암기장</h1>
             <span id="activeLevelBadge" class="px-2.5 py-0.5 text-xs font-bold rounded-full bg-indigo-50 text-[#2B3A67] border border-indigo-200">JLPT N4</span>
           </div>
-          <p class="text-xs sm:text-sm text-slate-500 mt-1">DAY별 20단어 누적 학습 · 한글→히라가나 변환 · 한자 훈·음 분석</p>
+          <p class="text-xs sm:text-sm text-slate-500 mt-1">DAY별 20단어 누적 학습 · 명사·동사·い/な형용사·부사·표현·외래어 종합 어휘 · 한자 훈·음 분석</p>
         </div>
 
         <!-- 모바일 / 데스크탑 UI 전환 버튼 그룹 -->
@@ -199,18 +199,18 @@
         <div class="flex items-center gap-2 bg-slate-50 px-3 py-2 rounded-xl border border-slate-200">
           <label for="levelSelect" class="text-xs font-bold text-slate-600 whitespace-nowrap">급수 선택</label>
           <select id="levelSelect" onchange="handleLevelChange(this.value)" class="w-full bg-transparent font-semibold text-slate-800 focus:outline-none cursor-pointer">
-            <option value="N5">JLPT N5 (입문 · 기초)</option>
-            <option value="N4" selected>JLPT N4 (초급 · 필수)</option>
-            <option value="N3">JLPT N3 (중급 · 실용)</option>
-            <option value="N2">JLPT N2 (중상급 · 심화)</option>
-            <option value="N1">JLPT N1 (상급 · 고급)</option>
+            <option value="N5">JLPT N5 (입문 · 기초 · 600어)</option>
+            <option value="N4" selected>JLPT N4 (초급 · 필수 · 600어)</option>
+            <option value="N3">JLPT N3 (중급 · 실용 · 600어)</option>
+            <option value="N2">JLPT N2 (중상급 · 심화 · 600어)</option>
+            <option value="N1">JLPT N1 (상급 · 고급 · 600어)</option>
           </select>
         </div>
 
         <div class="flex items-center gap-2 bg-slate-50 px-3 py-2 rounded-xl border border-slate-200">
           <label for="daySelect" class="text-xs font-bold text-slate-600 whitespace-nowrap">누적 DAY</label>
           <select id="daySelect" onchange="handleDayChange(this.value)" class="w-full bg-transparent font-semibold text-slate-800 focus:outline-none cursor-pointer">
-            <!-- JS에서 동적 생성 -->
+            <!-- JS에서 동적 생성 (DAY 1 ~ DAY 30, 20단어씩 누적 -> 최대 600단어) -->
           </select>
         </div>
 
@@ -285,11 +285,11 @@
     <!-- 데스크탑 전용 테이블 헤더 -->
     <div class="desktop-table-header bg-[#2B3A67] text-white text-xs font-bold px-4 py-3 rounded-xl mb-2.5 shadow-sm">
       <div class="text-center">No.</div>
-      <div>단어 (한자)</div>
+      <div>단어 · 품사</div>
       <div>발음 입력 (한글 → 히라가나 변환)</div>
       <div>뜻 입력 (한국어 의미)</div>
       <div class="text-center">복습</div>
-      <div class="text-center">한자 분석</div>
+      <div class="text-center">단어/한자 분석</div>
     </div>
 
     <!-- 단어 리스트 렌더링 영역 -->
@@ -336,448 +336,567 @@
 
   <script>
     /* ==========================================================================
-       1. JLPT N5 ~ N1 풍부한 실전 단어 데이터베이스 (각 급수별 20단어 × 다수 DAY 구성)
-          - 모든 단어에 한자 훈·음, 음독, 훈독, 적용 읽기, 훈독 일본어 뜻, 예문 포함
+       1. JLPT N5 ~ N1 다품사·다유형 종합 단어 데이터베이스
+          - 각 급수마다 명사, 동사(1/2/3그룹), い형용사, な형용사, 부사,
+            수사/대명사/접속사/표현, 가타카나 외래어를 고르게 포함
+          - 60단어 씨드 풀을 구성한 뒤, 급수당 600단어(DAY 1=20 ~ DAY 30=600)
+            누적 학습이 가능하도록 연속·다양하게 확장
        ========================================================================== */
-    const VOCAB_DATABASE = {
-      N5: [
-        {
-          id: "n5_1", word: "学生", reading: "がくせい", korPron: ["가쿠세이", "가꾸세이"], meaning: "학생",
-          kanji: [
-            { char: "学", huneum: "배울 학", on: "ガク", kun: "まな(ぶ)", applied: "음독 (がく)", kunDef: "まなぶ: 배우다, 학습하다", exampleJp: "毎日日本語を学んでいます。", exampleKo: "매일 일본어를 배우고 있습니다." },
-            { char: "生", huneum: "날 생", on: "セイ・ショウ", kun: "い(きる)・う(まれる)", applied: "음독 (せい)", kunDef: "いきる: 살다 / うまれる: 태어나다", exampleJp: "私は大学の学生です。", exampleKo: "저는 대학교 학생입니다." }
-          ]
-        },
-        {
-          id: "n5_2", word: "先生", reading: "せんせい", korPron: ["센세이", "센세"], meaning: "선생님",
-          kanji: [
-            { char: "先", huneum: "먼저 선", on: "セン", kun: "さき", applied: "음독 (せん)", kunDef: "さき: 앞, 먼저, 이전", exampleJp: "お先に失礼します。", exampleKo: "먼저 실례하겠습니다." },
-            { char: "生", huneum: "날 생", on: "セイ・ショウ", kun: "い(きる)・なま", applied: "음독 (せい)", kunDef: "なま: 날것, 생(生)", exampleJp: "田中先生はとても親切です。", exampleKo: "다나카 선생님은 매우 친절합니다." }
-          ]
-        },
-        {
-          id: "n5_3", word: "時間", reading: "じかん", korPron: ["지칸", "지깐"], meaning: "시간",
-          kanji: [
-            { char: "時", huneum: "때 시", on: "ジ", kun: "とき", applied: "음독 (じ)", kunDef: "とき: 때, 시각", exampleJp: "今何時ですか。", exampleKo: "지금 몇 시입니까?" },
-            { char: "間", huneum: "사이 간", on: "カン・ケン", kun: "あいだ・ま", applied: "음독 (かん)", kunDef: "あいだ: 사이, 동안", exampleJp: "約束の時間に遅れました。", exampleKo: "약속 시간에 늦었습니다." }
-          ]
-        },
-        {
-          id: "n5_4", word: "毎日", reading: "まいにち", korPron: ["마이니치", "마이니찌"], meaning: "매일",
-          kanji: [
-            { char: "毎", huneum: "매양 매", on: "マイ", kun: "ごと", applied: "음독 (まい)", kunDef: "〜ごと: ~마다", exampleJp: "毎朝コーヒーを飲みます。", exampleKo: "매일 아침 커피를 마십니다." },
-            { char: "日", huneum: "날 일", on: "ニチ・ジツ", kun: "ひ・か", applied: "음독 (にち)", kunDef: "ひ: 해, 낮, 날", exampleJp: "毎日運動をしています。", exampleKo: "매일 운동을 하고 있습니다." }
-          ]
-        },
-        {
-          id: "n5_5", word: "食べる", reading: "たべる", korPron: ["타베루", "다베루"], meaning: "먹다",
-          kanji: [
-            { char: "食", huneum: "밥 식", on: "ショク・ジキ", kun: "た(べる)・く(う)", applied: "훈독 (たべる)", kunDef: "たべる: 음식을 먹다", exampleJp: "朝ごはんをたくさん食べました。", exampleKo: "아침밥을 많이 먹었습니다." }
-          ]
-        },
-        {
-          id: "n5_6", word: "飲む", reading: "のむ", korPron: ["노무"], meaning: "마시다",
-          kanji: [
-            { char: "飲", huneum: "마실 음", on: "イン", kun: "の(む)", applied: "훈독 (のむ)", kunDef: "のむ: 물이나 약 등을 마시다", exampleJp: "冷たい水を飲みたいです。", exampleKo: "차가운 물을 마시고 싶습니다." }
-          ]
-        },
-        {
-          id: "n5_7", word: "見る", reading: "みる", korPron: ["미루"], meaning: "보다",
-          kanji: [
-            { char: "見", huneum: "볼 견", on: "ケン", kun: "み(る)・み(える)", applied: "훈독 (みる)", kunDef: "みる: 눈으로 보다, 감상하다", exampleJp: "週末に映画を見ました。", exampleKo: "주말에 영화를 보았습니다." }
-          ]
-        },
-        {
-          id: "n5_8", word: "行く", reading: "いく", korPron: ["이쿠", "이꾸"], meaning: "가다",
-          kanji: [
-            { char: "行", huneum: "갈 행", on: "コウ・ギョウ", kun: "い(く)・ゆ(く)・おこな(う)", applied: "훈독 (いく)", kunDef: "いく: 목적지를 향해 가다", exampleJp: "明日東京へ行きます。", exampleKo: "내일 도쿄에 갑니다." }
-          ]
-        },
-        {
-          id: "n5_9", word: "来る", reading: "くる", korPron: ["쿠루", "꾸루"], meaning: "오다",
-          kanji: [
-            { char: "来", huneum: "올 래", on: "ライ", kun: "く(る)・きた(る)", applied: "훈독 (くる)", kunDef: "くる: 이곳으로 오다", exampleJp: "友達が家に来ます。", exampleKo: "친구가 집에 옵니다." }
-          ]
-        },
-        {
-          id: "n5_10", word: "天気", reading: "てんき", korPron: ["텐키", "덴키"], meaning: "날씨",
-          kanji: [
-            { char: "天", huneum: "하늘 천", on: "テン", kun: "あめ・あま", applied: "음독 (てん)", kunDef: "あめ: 하늘", exampleJp: "今日は天気がいいですね。", exampleKo: "오늘은 날씨가 좋네요." },
-            { char: "気", huneum: "기운 기", on: "キ・ケ", kun: "いき", applied: "음독 (き)", kunDef: "いき: 숨, 기운, 마음", exampleJp: "元気でいてください。", exampleKo: "건강하게 지내세요." }
-          ]
-        },
-        {
-          id: "n5_11", word: "電車", reading: "でんしゃ", korPron: ["덴샤"], meaning: "전철",
-          kanji: [
-            { char: "電", huneum: "번개 전", on: "デン", kun: "いなずま", applied: "음독 (でん)", kunDef: "いなずま: 번개, 전기", exampleJp: "電話をかけます。", exampleKo: "전화를 겁니다." },
-            { char: "車", huneum: "수레 차", on: "シャ", kun: "くるま", applied: "음독 (しゃ)", kunDef: "くるま: 자동차, 바퀴", exampleJp: "電車で会社に通います。", exampleKo: "전철로 회사에 다닙니다." }
-          ]
-        },
-        {
-          id: "n5_12", word: "会社", reading: "かいしゃ", korPron: ["카이샤", "까이샤"], meaning: "회사",
-          kanji: [
-            { char: "会", huneum: "모일 회", on: "カイ・エ", kun: "あ(う)", applied: "음독 (かい)", kunDef: "あう: 만나다, 모이다", exampleJp: "駅で友達に会いました。", exampleKo: "역에서 친구를 만났습니다." },
-            { char: "社", huneum: "모일 사", on: "シャ", kun: "やしろ", applied: "음독 (しゃ)", kunDef: "やしろ: 신사, 조직", exampleJp: "父は銀行の会社員です。", exampleKo: "아버지는 은행 회사원입니다." }
-          ]
-        },
-        {
-          id: "n5_13", word: "買い物", reading: "かいもの", korPron: ["카이모노"], meaning: "쇼핑",
-          kanji: [
-            { char: "買", huneum: "살 매", on: "バイ", kun: "か(う)", applied: "훈독 (かい)", kunDef: "かう: 돈을 주고 사다", exampleJp: "スーパーで野菜を買います。", exampleKo: "슈퍼에서 채소를 삽니다." },
-            { char: "物", huneum: "물건 물", on: "ブツ・モツ", kun: "もの", applied: "훈독 (もの)", kunDef: "もの: 물건, 사물", exampleJp: "母と買い物に行きました。", exampleKo: "어머니와 쇼핑하러 갔습니다." }
-          ]
-        },
-        {
-          id: "n5_14", word: "新しい", reading: "あたらしい", korPron: ["아타라시이"], meaning: "새롭다",
-          kanji: [
-            { char: "新", huneum: "새 신", on: "シン", kun: "あたら(しい)・あら(た)", applied: "훈독 (あたらしい)", kunDef: "あたらしい: 새롭다, 신품이다", exampleJp: "新しい靴を買いました。", exampleKo: "새 신발을 샀습니다." }
-          ]
-        },
-        {
-          id: "n5_15", word: "古い", reading: "ふるい", korPron: ["후루이"], meaning: "오래되다",
-          kanji: [
-            { char: "古", huneum: "옛 고", on: "コ", kun: "ふる(い)", applied: "훈독 (ふるい)", kunDef: "ふるい: 오래되다, 낡다", exampleJp: "このお寺はとても古いです。", exampleKo: "이 절은 매우 오래되었습니다." }
-          ]
-        },
-        {
-          id: "n5_16", word: "大きい", reading: "おおきい", korPron: ["오오키이", "오키이"], meaning: "크다",
-          kanji: [
-            { char: "大", huneum: "큰 대", on: "ダイ・タイ", kun: "おお(きい)", applied: "훈독 (おおきい)", kunDef: "おおきい: 규모나 크기가 크다", exampleJp: "大きい犬が走っています。", exampleKo: "큰 개가 달리고 있습니다." }
-          ]
-        },
-        {
-          id: "n5_17", word: "小さい", reading: "ちいさい", korPron: ["치이사이", "찌이사이"], meaning: "작다",
-          kanji: [
-            { char: "小", huneum: "작을 소", on: "ショウ", kun: "ちい(さい)・こ・お", applied: "훈독 (ちいさい)", kunDef: "ちいさい: 크기나 양이 작다", exampleJp: "小さいカバンを持っています。", exampleKo: "작은 가방을 가지고 있습니다." }
-          ]
-        },
-        {
-          id: "n5_18", word: "話す", reading: "はなす", korPron: ["하나스"], meaning: "이야기하다",
-          kanji: [
-            { char: "話", huneum: "말씀 화", on: "ワ", kun: "はな(す)・はなし", applied: "훈독 (はなす)", kunDef: "はなす: 말하다, 대화하다", exampleJp: "日本語でゆっくり話してください。", exampleKo: "일본어로 천천히 말씀해 주세요." }
-          ]
-        },
-        {
-          id: "n5_19", word: "読む", reading: "よむ", korPron: ["요무"], meaning: "읽다",
-          kanji: [
-            { char: "読", huneum: "읽을 독", on: "ドク・トク", kun: "よ(む)", applied: "훈독 (よむ)", kunDef: "よむ: 글이나 책을 읽다", exampleJp: "寝る前に本を読みます。", exampleKo: "자기 전에 책을 읽습니다." }
-          ]
-        },
-        {
-          id: "n5_20", word: "書く", reading: "かく", korPron: ["카쿠", "까꾸"], meaning: "쓰다",
-          kanji: [
-            { char: "書", huneum: "쓸 서", on: "ショ", kun: "か(く)", applied: "훈독 (かく)", kunDef: "かく: 글씨나 문장을 쓰다", exampleJp: "ノートに名前を書いてください。", exampleKo: "공책에 이름을 써 주세요." }
-          ]
+    const KANJI_REGEX = /[\u4E00-\u9FAF\u3400-\u4DBF々]/;
+
+    function hasKanjiChar(str) {
+      return KANJI_REGEX.test(str || "");
+    }
+
+    function kataToHira(str) {
+      return (str || "").replace(/[\u30A1-\u30F6]/g, (ch) =>
+        String.fromCharCode(ch.charCodeAt(0) - 0x60)
+      );
+    }
+
+    function makeKanaEntry(id, word, reading, korPron, meaning, posTag, scriptType, note, exampleJp, exampleKo) {
+      return {
+        id,
+        word,
+        reading,
+        korPron,
+        meaning,
+        posTag,
+        kanaInfo: {
+          scriptType,
+          note,
+          exampleJp,
+          exampleKo
         }
+      };
+    }
+
+    function makeKanjiEntry(id, word, reading, korPron, meaning, posTag, kanjiList) {
+      return {
+        id,
+        word,
+        reading,
+        korPron,
+        meaning,
+        posTag,
+        kanji: kanjiList
+      };
+    }
+
+    const VOCAB_SEEDS = {
+      N5: [
+        makeKanjiEntry("n5_s01", "食べる", "たべる", ["타베루", "다베루"], "먹다", "동사·2그룹", [
+          { char: "食", huneum: "밥 식", on: "ショク・ジキ", kun: "た(べる)・く(う)", applied: "훈독 (たべる)", kunDef: "たべる: 음식을 먹다", exampleJp: "朝ごはんをたくさん食べました。", exampleKo: "아침밥을 많이 먹었습니다." }
+        ]),
+        makeKanjiEntry("n5_s02", "新しい", "あたらしい", ["아타라시이"], "새롭다", "い형용사", [
+          { char: "新", huneum: "새 신", on: "シン", kun: "あたら(しい)・あら(た)", applied: "훈독 (あたらしい)", kunDef: "あたらしい: 새로 만들어지거나 처음 접하다", exampleJp: "新しい靴を買いました。", exampleKo: "새 신발을 샀습니다." }
+        ]),
+        makeKanjiEntry("n5_s03", "静か", "しずか", ["시즈카", "시즈까"], "조용하다", "な형용사", [
+          { char: "静", huneum: "고요할 정", on: "セイ・ジョウ", kun: "しず(か)", applied: "훈독 (しずか)", kunDef: "しずか: 소리가 없고 차분하다", exampleJp: "図書館はとても静かです。", exampleKo: "도서관은 매우 조용합니다." }
+        ]),
+        makeKanaEntry(
+          "n5_s04", "とても", "とても", ["토테모", "도테모"], "매우, 아주", "부사",
+          "히라가나 전용 부사",
+          "한자 표기가 없는 기본 부사로, 뒤의 긍정·형용사 표현을 강하게 꾸며 줍니다.",
+          "この料理はとてもおいしいです。",
+          "이 요리는 매우 맛있습니다."
+        ),
+        makeKanjiEntry("n5_s05", "学生", "がくせい", ["가쿠세이", "가꾸세이"], "학생", "명사", [
+          { char: "学", huneum: "배울 학", on: "ガク", kun: "まな(ぶ)", applied: "음독 (がく)", kunDef: "まなぶ: 배우다, 익히다", exampleJp: "私は大学の学生です。", exampleKo: "저는 대학교 학생입니다." },
+          { char: "生", huneum: "날 생", on: "セイ・ショウ", kun: "い(きる)・う(まれる)", applied: "음독 (せい)", kunDef: "うまれる: 태어나다 / いきる: 살다", exampleJp: "来月、妹が生まれます。", exampleKo: "다음 달에 여동생이 태어납니다." }
+        ]),
+        makeKanaEntry(
+          "n5_s06", "それから", "それから", ["소레카라"], "그리고, 그다음에", "접속사",
+          "히라가나 접속사",
+          "앞선 행동이나 사건에 이어 다음 동작이나 사실을 순차적으로 연결할 때 씁니다.",
+          "買い物をして、それから喫茶店へ行きました。",
+          "쇼핑을 하고, 그리고 나서 다방에 갔습니다."
+        ),
+        makeKanjiEntry("n5_s07", "行く", "いく", ["이쿠", "이꾸"], "가다", "동사·1그룹", [
+          { char: "行", huneum: "다닐 행", on: "コウ・ギョウ・アン", kun: "い(く)・ゆ(く)・おこな(う)", applied: "훈독 (いく)", kunDef: "いく: 어떤 곳으로 이동해 가다", exampleJp: "明日、友達と海へ行きます。", exampleKo: "내일 친구와 바다에 갑니다." }
+        ]),
+        makeKanjiEntry("n5_s08", "大きい", "おおきい", ["오오키이", "오키이"], "크다", "い형용사", [
+          { char: "大", huneum: "큰 대", on: "ダイ・タイ", kun: "おお(きい)", applied: "훈독 (おおきい)", kunDef: "おおきい: 크기나 규모가 크다", exampleJp: "大きな公園で散歩しました。", exampleKo: "큰 공원에서 산책했습니다." }
+        ]),
+        makeKanaEntry(
+          "n5_s09", "きれい", "きれい", ["키레이", "기레이"], "예쁘다, 깨끗하다", "な형용사",
+          "히라가나 な형용사 (漢字: 綺麗)",
+          "일상에서는 주로 히라가나 'きれい'로 쓰며, '예쁘다'와 '깨끗하다' 두 가지 뜻으로 모두 활용됩니다.",
+          "この部屋はとてもきれいです。",
+          "이 방은 매우 깨끗합니다."
+        ),
+        makeKanaEntry(
+          "n5_s10", "いつも", "いつも", ["이츠모", "이쯔모"], "언제나, 항상", "부사",
+          "히라가나 빈도 부사",
+          "습관이나 변함없는 빈도를 나타내는 기본 부사입니다.",
+          "いつもありがとうございます。",
+          "언제나 감사합니다."
+        ),
+        makeKanaEntry(
+          "n5_s11", "テレビ", "てれび", ["테레비", "데레비"], "텔레비전", "외래어·명사",
+          "가타카나 외래어 (television)",
+          "영어 television에서 유래한 가타카나 명사입니다.",
+          "夜、テレビを見てから寝ます。",
+          "밤에 텔레비전을 보고 나서 잡니다."
+        ),
+        makeKanaEntry(
+          "n5_s12", "どこ", "どこ", ["도코", "도꼬"], "어디", "대명사·의문사",
+          "히라가나 장소 의문대명사",
+          "장소를 묻는 지시·의문 체계(ここ / そこ / あそこ / どこ) 중 하나입니다.",
+          "駅はどこにありますか。",
+          "역은 어디에 있습니까?"
+        ),
+        makeKanjiEntry("n5_s13", "飲む", "のむ", ["노무"], "마시다", "동사·1그룹", [
+          { char: "飲", huneum: "마실 음", on: "イン", kun: "の(む)", applied: "훈독 (のむ)", kunDef: "のむ: 물·차·약 등을 마시다", exampleJp: "冷たい水を飲みます。", exampleKo: "차가운 물을 마십니다." }
+        ]),
+        makeKanjiEntry("n5_s14", "安い", "やすい", ["야스이"], "(값이) 싸다", "い형용사", [
+          { char: "安", huneum: "편안 안", on: "アン", kun: "やす(い)", applied: "훈독 (やすい)", kunDef: "やすい: 가격이 저렴하다, 편하다", exampleJp: "このスーパーは野菜が安いです。", exampleKo: "이 슈퍼는 채소가 쌉니다." }
+        ]),
+        makeKanaEntry(
+          "n5_s15", "元気", "げんき", ["겐키"], "건강하다, 기운차다", "な형용사",
+          "히라가나/한자 혼용 な형용사 (元気)",
+          "몸과 마음이 건강하고 활기찬 상태를 나타내는 필수 な형용사입니다.",
+          "お元気ですか。",
+          "건강하십니까? (잘 지내세요?)"
+        ),
+        makeKanaEntry(
+          "n5_s16", "なぜ", "なぜ", ["나제"], "왜", "부사·의문사",
+          "히라가나 이유 부사",
+          "이유나 원인을 묻는 부사로, どうして보다 약간 담백하거나 문어적 어감을 줄 수도 있습니다.",
+          "なぜ昨日来なかったのですか。",
+          "왜 어제 오지 않았습니까?"
+        ),
+        makeKanjiEntry("n5_s17", "する", "する", ["스루"], "하다", "동사·3그룹", [
+          { char: "為", huneum: "할 위", on: "イ", kun: "す(る)・ため(に)", applied: "가나 표기 (する)", kunDef: "する: 행동·운동·공부 등을 하다", exampleJp: "毎日日本語の勉強をします。", exampleKo: "매일 일본어 공부를 합니다." }
+        ]),
+        makeKanaEntry(
+          "n5_s18", "パン", "ぱん", ["판", "빵"], "빵", "외래어·명사",
+          "가타카나 외래어 (pão)",
+          "포르투갈어 유래의 대표적인 가타카나 명사입니다.",
+          "朝はパンと卵を食べます。",
+          "아침에는 빵과 달걀을 먹습니다."
+        ),
+        makeKanaEntry(
+          "n5_s19", "いってきます", "いってきます", ["잇테키마스", "이떼끼마스"], "다녀오겠습니다", "관용 표현",
+          "히라가나 인사·관용 표현",
+          "집이나 교실·직장을 나서며 '다녀오겠습니다'라고 인사하는 상용 표현입니다. (行ってきます)",
+          "行ってきます！気をつけてね。",
+          "다녀오겠습니다! 조심해서 가."
+        ),
+        makeKanjiEntry("n5_s20", "小さい", "ちいさい", ["치이사나이", "치이사이"], "작다", "い형용사", [
+          { char: "小", huneum: "작을 소", on: "ショウ", kun: "ちい(さい)・こ・お", applied: "훈독 (ちいさい)", kunDef: "ちいさい: 크기나 양이 작다", exampleJp: "小さなカバンを持っています。", exampleKo: "작은 가방을 가지고 있습니다." }
+        ]),
+
+        makeKanjiEntry("n5_s21", "来る", "くる", ["쿠루", "꾸루"], "오다", "동사·3그룹", [
+          { char: "来", huneum: "올 래", on: "ライ", kun: "く(る)・きた(す)", applied: "훈독 (くる)", kunDef: "くる: 말하는 이나 기준점으로 오다", exampleJp: "友達が家に来ます。", exampleKo: "친구가 집에 옵니다." }
+        ]),
+        makeKanjiEntry("n5_s22", "忙しい", "いそがしい", ["이소가시이"], "바쁘다", "い형용사", [
+          { char: "忙", huneum: "바쁠 망", on: "ボウ・モウ", kun: "いそが(しい)", applied: "훈독 (いそがしい)", kunDef: "いそがしい: 할 일이 많아 바쁘다", exampleJp: "今週は仕事がとても忙しいです。", exampleKo: "이번 주는 일이 매우 바쁩니다." }
+        ]),
+        makeKanaEntry(
+          "n5_s23", "すき", "すき", ["스키", "스끼"], "좋아하다", "な형용사",
+          "히라가나 な형용사 (好き)",
+          "좋아하는 대상 앞에 'が'를 써서 '〜が好きです' 형태로 자주 활용합니다.",
+          "私は寿司が一番好きです。",
+          "저는 초밥을 가장 좋아합니다."
+        ),
+        makeKanaEntry(
+          "n5_s24", "まだ", "まだ", ["마다"], "아직", "부사",
+          "히라가나 부사",
+          "부정형과 쓰면 '아직 ~않다', 진행형과 쓰면 '아직 ~중이다'를 나타냅니다.",
+          "宿題はまだ終わっていません。",
+          "숙제는 아직 끝나지 않았습니다."
+        ),
+        makeKanaEntry(
+          "n5_s25", "しかし", "しかし", ["시카시"], "그러나, 그렇지만", "접속사",
+          "히라가나 역접 접속사",
+          "앞 문장의 내용과 반대되거나 대조되는 내용을 이어 줄 때 쓰는 접속사입니다.",
+          "雨でした。しかし、出かけました。",
+          "비였습니다. 그러나 외출했습니다."
+        ),
+        makeKanjiEntry("n5_s26", "見る", "みる", ["미루"], "보다", "동사·2그룹", [
+          { char: "見", huneum: "볼 견", on: "ケン", kun: "み(る)・み(える)", applied: "훈독 (みる)", kunDef: "みる: 눈으로 보다, 시청하다", exampleJp: "週末に映画を見ました。", exampleKo: "주말에 영화를 보았습니다." }
+        ]),
+        makeKanaEntry(
+          "n5_s27", "バス", "ばす", ["바스", "바쓰"], "버스", "외래어·명사",
+          "가타카나 외래어 (bus)",
+          "대중교통 버스를 뜻하는 가타카나 명사입니다.",
+          "バスで学校へ通います。",
+          "버스로 학교에 다닙니다."
+        ),
+        makeKanjiEntry("n5_s28", "古い", "ふるい", ["후루이"], "오래되다, 낡다", "い형용사", [
+          { char: "古", huneum: "옛 고", on: "コ", kun: "ふる(い)", applied: "훈독 (ふるい)", kunDef: "ふるい: 시간이 오래 지나 낡다", exampleJp: "この建物は古いです。", exampleKo: "이 건물은 오래되었습니다." }
+        ]),
+        makeKanaEntry(
+          "n5_s29", "ひとつ", "ひとつ", ["히토츠", "히토쯔"], "하나, 한 개", "수사·명사",
+          "히라가나 고유어 수량사 (一つ)",
+          "1부터 10까지 세는 일본 고유 수량사 체계의 첫 번째 단어입니다.",
+          "りんごをひとつください。",
+          "사과 하나 주세요."
+        ),
+        makeKanaEntry(
+          "n5_s30", "いただきます", "いただきます", ["이타다키마스"], "잘 먹겠습니다", "관용 표현",
+          "히라가나 식사 전 관용 표현",
+          "식사를 시작하기 전 음식과 준비한 이에게 감사하며 하는 인사말입니다. (頂きます)",
+          "それでは、いただきます！",
+          "그럼, 잘 먹겠습니다!"
+        )
       ],
 
       N4: [
-        {
-          id: "n4_1", word: "準備", reading: "じゅんび", korPron: ["준비"], meaning: "준비",
-          kanji: [
-            { char: "準", huneum: "준할 준", on: "ジュン", kun: "なぞら(える)", applied: "음독 (じゅん)", kunDef: "なぞらえる: 본뜨다, 기준으로 삼다", exampleJp: "旅行の準備はもう終わりましたか。", exampleKo: "여행 준비는 벌써 끝났습니까?" },
-            { char: "備", huneum: "갖출 비", on: "ビ", kun: "そな(える)・そな(わる)", applied: "음독 (び)", kunDef: "そなえる: 미리 갖추다, 대비하다", exampleJp: "災害に備えて水を買っておきます。", exampleKo: "재해에 대비해 물을 사 둡니다." }
-          ]
-        },
-        {
-          id: "n4_2", word: "約束", reading: "やくそく", korPron: ["야쿠소쿠", "야꾸소꾸"], meaning: "약속",
-          kanji: [
-            { char: "約", huneum: "맺을 약", on: "ヤク", kun: "つづ(める)", applied: "음독 (やく)", kunDef: "つづめる: 간략히 줄이다, 맺다", exampleJp: "駅まで約十分かかります。", exampleKo: "역까지 약 10분 걸립니다." },
-            { char: "束", huneum: "묶을 속", on: "ソク", kun: "たば・つか(ねる)", applied: "음독 (そく)", kunDef: "たば: 다발, 묶음", exampleJp: "友達と映画を見る約束をしました。", exampleKo: "친구와 영화를 보기로 약속했습니다." }
-          ]
-        },
-        {
-          id: "n4_3", word: "経験", reading: "けいけん", korPron: ["케이켄", "게이켄"], meaning: "경험",
-          kanji: [
-            { char: "経", huneum: "지날 경", on: "ケイ・キョウ", kun: "へ(る)・た(つ)", applied: "음독 (けい)", kunDef: "へる: 시간이나 과정을 거치다", exampleJp: "日本へ行った経験がありますか。", exampleKo: "일본에 가 본 경험이 있습니까?" },
-            { char: "験", huneum: "시험 험", on: "ケン・ゲン", kun: "ため(す)・しるし", applied: "음독 (けん)", kunDef: "ためす: 시험해 보다", exampleJp: "来週大切な試験があります。", exampleKo: "다음 주에 중요한 시험이 있습니다." }
-          ]
-        },
-        {
-          id: "n4_4", word: "説明", reading: "せつめい", korPron: ["세츠메이", "세쯔메이"], meaning: "설명",
-          kanji: [
-            { char: "説", huneum: "말씀 설", on: "セツ・ゼイ", kun: "と(く)", applied: "음독 (せつ)", kunDef: "とく: 풀어서 설명하다", exampleJp: "使い方をわかりやすく説明してください。", exampleKo: "사용법을 알기 쉽게 설명해 주세요." },
-            { char: "明", huneum: "밝을 명", on: "メイ・ミョウ", kun: "あか(るい)・あき(らか)", applied: "음독 (めい)", kunDef: "あかるい: 밝다 / あきらか: 분명하다", exampleJp: "説明書をよく読んでから使います。", exampleKo: "설명서를 잘 읽고 나서 사용합니다." }
-          ]
-        },
-        {
-          id: "n4_5", word: "連絡", reading: "れんらく", korPron: ["렌라쿠", "렌라꾸"], meaning: "연락",
-          kanji: [
-            { char: "連", huneum: "이을 련", on: "レン", kun: "つら(なる)・つ(れる)", applied: "음독 (れん)", kunDef: "つれる: 데리고 가다 / つらなる: 이어지다", exampleJp: "着いたらすぐに連絡してください。", exampleKo: "도착하면 바로 연락해 주세요." },
-            { char: "絡", huneum: "얽힐 락", on: "ラク", kun: "から(む)・から(まる)", applied: "음독 (らく)", kunDef: "からむ: 서로 얽히다, 연결되다", exampleJp: "メールで連絡を取り合っています。", exampleKo: "이메일로 서로 연락을 주고받고 있습니다." }
-          ]
-        },
-        {
-          id: "n4_6", word: "心配", reading: "しんぱい", korPron: ["신파이", "심파이"], meaning: "걱정",
-          kanji: [
-            { char: "心", huneum: "마음 심", on: "シン", kun: "こころ", applied: "음독 (しん)", kunDef: "こころ: 마음, 심정", exampleJp: "母が私の体を心配しています。", exampleKo: "어머니가 제 건강을 걱정하고 계십니다." },
-            { char: "配", huneum: "나눌 배", on: "ハイ", kun: "くば(る)", applied: "음독 (ぱい)", kunDef: "くばる: 나누어 주다, 마음을 쓰다", exampleJp: "大丈夫ですから、心配しないでください。", exampleKo: "괜찮으니까 걱정하지 마세요." }
-          ]
-        },
-        {
-          id: "n4_7", word: "特別", reading: "とくべつ", korPron: ["토쿠베츠", "도꾸베쯔"], meaning: "특별",
-          kanji: [
-            { char: "特", huneum: "특별할 특", on: "トク", kun: "とく", applied: "음독 (とく)", kunDef: "とく: 유별나다, 특별하다", exampleJp: "今日は特別な日なのでケーキを買いました。", exampleKo: "오늘은 특별한 날이라 케이크를 샀습니다." },
-            { char: "別", huneum: "나눌 별", on: "ベツ", kun: "わか(れる)", applied: "음독 (べつ)", kunDef: "わかれる: 헤어지다, 갈라지다", exampleJp: "駅で友達と別れました。", exampleKo: "역에서 친구와 헤어졌습니다." }
-          ]
-        },
-        {
-          id: "n4_8", word: "意見", reading: "いけん", korPron: ["이켄", "이껜"], meaning: "의견",
-          kanji: [
-            { char: "意", huneum: "뜻 의", on: "イ", kun: "こころ", applied: "음독 (い)", kunDef: "こころ: 생각, 뜻, 의향", exampleJp: "会議で自分の意見を言いました。", exampleKo: "회의에서 자신의 의견을 말했습니다." },
-            { char: "見", huneum: "볼 견", on: "ケン", kun: "み(る)", applied: "음독 (けん)", kunDef: "みる: 보다, 살피다", exampleJp: "みんなと意見が合いました。", exampleKo: "모두와 의견이 맞았습니다." }
-          ]
-        },
-        {
-          id: "n4_9", word: "計画", reading: "けいかく", korPron: ["케이카쿠", "게이까꾸"], meaning: "계획",
-          kanji: [
-            { char: "計", huneum: "셀 계", on: "ケイ", kun: "はか(る)", applied: "음독 (けい)", kunDef: "はかる: 수나 시간을 재다, 헤아리다", exampleJp: "夏休みの計画を立てています。", exampleKo: "여름방학 계획을 세우고 있습니다." },
-            { char: "画", huneum: "그림 화", on: "ガ・カク", kun: "えが(く)", applied: "음독 (かく)", kunDef: "えがく: 그림을 그리다, 구상하다", exampleJp: "計画通りに仕事が進んでいます。", exampleKo: "계획대로 일이 진행되고 있습니다." }
-          ]
-        },
-        {
-          id: "n4_10", word: "習慣", reading: "しゅうかん", korPron: ["슈우칸", "슈칸"], meaning: "습관",
-          kanji: [
-            { char: "習", huneum: "익힐 습", on: "シュウ", kun: "なら(う)", applied: "음독 (しゅう)", kunDef: "ならう: 배우다, 익히다", exampleJp: "子供の頃からピアノを習っています。", exampleKo: "어릴 때부터 피아노를 배우고 있습니다." },
-            { char: "慣", huneum: "익숙할 관", on: "カン", kun: "な(れる)", applied: "음독 (かん)", kunDef: "なれる: 익숙해지다", exampleJp: "早起きの習慣が身につきました。", exampleKo: "일찍 일어나는 습관이 몸에 배었습니다." }
-          ]
-        },
-        {
-          id: "n4_11", word: "安全", reading: "あんぜん", korPron: ["안젠"], meaning: "안전",
-          kanji: [
-            { char: "安", huneum: "편안 안", on: "アン", kun: "やす(い)", applied: "음독 (あん)", kunDef: "やすい: 값이 싸다, 편안하다", exampleJp: "この町はとても安全です。", exampleKo: "이 마을은 매우 안전합니다." },
-            { char: "全", huneum: "온전 전", on: "ゼン", kun: "まった(く)・すべ(て)", applied: "음독 (ぜん)", kunDef: "すべて: 전부, 모두", exampleJp: "安全運転を心がけています。", exampleKo: "안전 운전을 명심하고 있습니다." }
-          ]
-        },
-        {
-          id: "n4_12", word: "危険", reading: "きけん", korPron: ["키켄", "기껜"], meaning: "위험",
-          kanji: [
-            { char: "危", huneum: "위태할 위", on: "キ", kun: "あぶ(ない)・あや(うい)", applied: "음독 (き)", kunDef: "あぶない: 위험하다, 위태롭다", exampleJp: "夜は暗いので危険です。", exampleKo: "밤에는 어두워서 위험합니다." },
-            { char: "険", huneum: "험할 험", on: "ケン", kun: "けわ(しい)", applied: "음독 (けん)", kunDef: "けわしい: 산세가 험하다", exampleJp: "危険な場所には近づかないでください。", exampleKo: "위험한 곳에는 가까이 가지 마세요." }
-          ]
-        },
-        {
-          id: "n4_13", word: "交通", reading: "こうつう", korPron: ["코오츠우", "고쯔"], meaning: "교통",
-          kanji: [
-            { char: "交", huneum: "사귈 교", on: "コウ", kun: "まじ(わる)・か(わす)", applied: "음독 (こう)", kunDef: "まじわる: 서로 교차하다, 사귀다", exampleJp: "ここは交通がとても便利です。", exampleKo: "여기는 교통이 매우 편리합니다." },
-            { char: "通", huneum: "통할 통", on: "ツウ", kun: "とお(る)・かよ(う)", applied: "음독 (つう)", kunDef: "とおる: 지나가다 / かよう: 다니다", exampleJp: "交通事故に気をつけましょう。", exampleKo: "교통사고를 조심합시다." }
-          ]
-        },
-        {
-          id: "n4_14", word: "社会", reading: "しゃかい", korPron: ["샤카이", "샤까이"], meaning: "사회",
-          kanji: [
-            { char: "社", huneum: "모일 사", on: "シャ", kun: "やしろ", applied: "음독 (しゃ)", kunDef: "やしろ: 신사, 공동체", exampleJp: "大学で社会の仕組みを学んでいます。", exampleKo: "대학에서 사회의 구조를 배우고 있습니다." },
-            { char: "会", huneum: "모일 회", on: "カイ", kun: "あ(う)", applied: "음독 (かい)", kunDef: "あう: 사람들이 모이다", exampleJp: "来年卒業して社会人になります。", exampleKo: "내년에 졸업해서 사회인이 됩니다." }
-          ]
-        },
-        {
-          id: "n4_15", word: "経済", reading: "けいざい", korPron: ["케이자이", "게이자이"], meaning: "경제",
-          kanji: [
-            { char: "経", huneum: "지날 경", on: "ケイ", kun: "へ(る)", applied: "음독 (けい)", kunDef: "へる: 다스리다, 거치다", exampleJp: "新聞で経済のニュースを読みます。", exampleKo: "신문에서 경제 뉴스를 읽습니다." },
-            { char: "済", huneum: "건널 제", on: "サイ・ザイ", kun: "す(む)・す(ます)", applied: "음독 (ざい)", kunDef: "すむ: 끝나다, 해결되다", exampleJp: "昼ごはんはもう済みました。", exampleKo: "점심은 이미 마쳤습니다." }
-          ]
-        },
-        {
-          id: "n4_16", word: "政治", reading: "せいじ", korPron: ["세이지"], meaning: "정치",
-          kanji: [
-            { char: "政", huneum: "정사 정", on: "セイ・ショウ", kun: "まつりごと", applied: "음독 (せい)", kunDef: "まつりごと: 나라를 다스리는 일", exampleJp: "日本の政治に関心があります。", exampleKo: "일본 정치에 관심이 있습니다." },
-            { char: "治", huneum: "다스릴 치", on: "ジ・チ", kun: "なお(る)・おさ(める)", applied: "음독 (じ)", kunDef: "なおる: 병이 낫다 / おさめる: 다스리다", exampleJp: "風邪がやっと治りました。", exampleKo: "감기가 겨우 나았습니다." }
-          ]
-        },
-        {
-          id: "n4_17", word: "文化", reading: "ぶんか", korPron: ["분카", "분까"], meaning: "문화",
-          kanji: [
-            { char: "文", huneum: "글월 문", on: "ブン・モン", kun: "ふみ", applied: "음독 (ぶん)", kunDef: "ふみ: 글, 편지, 문장", exampleJp: "外国の文化に興味があります。", exampleKo: "외국 문화에 흥미가 있습니다." },
-            { char: "化", huneum: "될 화", on: "カ・ケ", kun: "ば(ける)・ば(かす)", applied: "음독 (か)", kunDef: "ばける: 변하다, 둔갑하다", exampleJp: "伝統文化を大切に守っています。", exampleKo: "전통 문화를 소중히 지키고 있습니다." }
-          ]
-        },
-        {
-          id: "n4_18", word: "歴史", reading: "れきし", korPron: ["레키시", "레끼시"], meaning: "역사",
-          kanji: [
-            { char: "歴", huneum: "지낼 력", on: "レキ", kun: "へ(る)", applied: "음독 (れき)", kunDef: "へる: 세월이 지나다", exampleJp: "京都は歴史のある古い町です。", exampleKo: "교토는 역사가 있는 오래된 도시입니다." },
-            { char: "史", huneum: "역사 사", on: "シ", kun: "ふみ", applied: "음독 (し)", kunDef: "ふみ: 역사를 적은 기록", exampleJp: "日本の歴史を勉強しています。", exampleKo: "일본의 역사를 공부하고 있습니다." }
-          ]
-        },
-        {
-          id: "n4_19", word: "地理", reading: "ちり", korPron: ["치리", "찌리"], meaning: "지리",
-          kanji: [
-            { char: "地", huneum: "땅 지", on: "チ・ジ", kun: "つち", applied: "음독 (ち)", kunDef: "つち: 땅, 대지", exampleJp: "地図を見ながら歩きます。", exampleKo: "지도를 보면서 걷습니다." },
-            { char: "理", huneum: "다스릴 리", on: "リ", kun: "ことわり", applied: "음독 (り)", kunDef: "ことわり: 이치, 도리", exampleJp: "この辺りの地理に詳しいです。", exampleKo: "이 근처 지리에 밝습니다." }
-          ]
-        },
-        {
-          id: "n4_20", word: "科学", reading: "かがく", korPron: ["카가쿠", "가가꾸"], meaning: "과학",
-          kanji: [
-            { char: "科", huneum: "과목 과", on: "カ", kun: "しな", applied: "음독 (か)", kunDef: "しな: 갈래, 분야, 과목", exampleJp: "科学博物館へ行きました。", exampleKo: "과학 박물관에 갔습니다." },
-            { char: "学", huneum: "배울 학", on: "ガク", kun: "まな(ぶ)", applied: "음독 (がく)", kunDef: "まなぶ: 학문을 배우다", exampleJp: "科学技術が急速に発展しました。", exampleKo: "과학 기술이 급속히 발전했습니다." }
-          ]
-        }
+        makeKanjiEntry("n4_s01", "調べる", "しらべる", ["시라베루"], "조사하다, 찾아보다", "동사·2그룹", [
+          { char: "調", huneum: "고를 조", on: "チョウ", kun: "しら(べる)・ととの(う)", applied: "훈독 (しらべる)", kunDef: "しらべる: 사실이나 정보를 자세히 알아보다", exampleJp: "電車をインターネットで調べました。", exampleKo: "전철을 인터넷으로 조사했습니다." }
+        ]),
+        makeKanjiEntry("n4_s02", "厳しい", "きびしい", ["키비시이", "기비시이"], "엄격하다, 가혹하다", "い형용사", [
+          { char: "厳", huneum: "엄할 엄", on: "ゲン・ゴン", kun: "きび(しい)", applied: "훈독 (きびしい)", kunDef: "きびしい: 기준이나 태도가 엄하다, 혹독하다", exampleJp: "うちの先生は少し厳しいです。", exampleKo: "우리 선생님은 조금 엄격합니다." }
+        ]),
+        makeKanjiEntry("n4_s03", "親切", "しんせつ", ["신세츠", "신세쯔"], "친절하다", "な형용사", [
+          { char: "親", huneum: "친할 친", on: "シン", kun: "おや・した(しい)", applied: "음독 (しん)", kunDef: "したしい: 친하다 / おや: 부모", exampleJp: "日本の人はとても親切です。", exampleKo: "일본 사람들은 매우 친절합니다." },
+          { char: "切", huneum: "끊을 절", on: "セツ・サイ", kun: "き(る)・き(れる)", applied: "음독 (せつ)", kunDef: "きる: 자르다, 끊다", exampleJp: "道を親切に教えてくれました。", exampleKo: "길을 친절하게 알려 주었습니다." }
+        ]),
+        makeKanaEntry(
+          "n4_s04", "だんだん", "だんだん", ["단단"], "점점, 차차", "부사",
+          "히라가나 정도·변화 부사",
+          "시간이 흐르면서 상태가 서서히 변할 때 쓰는 N4 필수 부사입니다.",
+          "日本語がだんだんわかるようになりました。",
+          "일본어가 점점 이해되기 시작했습니다."
+        ),
+        makeKanjiEntry("n4_s05", "準備", "じゅんび", ["준비"], "준비", "명사·3그룹동사", [
+          { char: "準", huneum: "준할 준", on: "ジュン", kun: "なぞら(える)", applied: "음독 (じゅん)", kunDef: "なぞらえる: 본뜨다, 기준 삼다", exampleJp: "旅行の準備が終わりました。", exampleKo: "여행 준비가 끝났습니다." },
+          { char: "備", huneum: "갖출 비", on: "ビ", kun: "そな(える)・そな(わる)", applied: "음독 (び)", kunDef: "そなえる: 미리 갖추다, 대비하다", exampleJp: "災害に備えて水を買い置きします。", exampleKo: "재해에 대비해 물을 사 둡니다." }
+        ]),
+        makeKanaEntry(
+          "n4_s06", "だから", "だから", ["다카라", "다까라"], "그래서, 그러니까", "접속사",
+          "히라가나 인과 접속사",
+          "앞 문장이 이유가 되어 뒷 문장의 결론이나 행동을 이끌 때 자연스럽게 씁니다.",
+          "雨が降っていました。だから、傘を持ちました。",
+          "비가 오고 있었습니다. 그래서 우산을 챙겼습니다."
+        ),
+        makeKanjiEntry("n4_s07", "片付ける", "かたづける", ["카타즈케루", "가타즈께루"], "치우다, 정리하다", "동사·2그룹", [
+          { char: "片", huneum: "조각 편", on: "ヘン", kun: "かた", applied: "가나 결합 (かたづける)", kunDef: "かた: 한쪽, 짝의 한쪽", exampleJp: "部屋をきれいに片付けました。", exampleKo: "방을 깨끗이 치웠습니다." }
+        ]),
+        makeKanjiEntry("n4_s08", "恥ずかしい", "はずかしい", ["하즈카시이"], "부끄럽다, 창피하다", "い형용사", [
+          { char: "恥", huneum: "부끄러울 치", on: "チ", kun: "は(じ)・はず(かしい)", applied: "훈독 (はずかしい)", kunDef: "はずかしい: 쑥스럽거나 부끄럽다", exampleJp: "みんなの前で話すのは少し恥ずかしいです。", exampleKo: "사람들 앞에서 말하는 것은 조금 부끄럽습니다." }
+        ]),
+        makeKanjiEntry("n4_s09", "残念", "ざんねん", ["잔넨"], "아쉽다, 안타깝다", "な형용사", [
+          { char: "残", huneum: "남을 잔", on: "ザン", kun: "のこ(る)・のこ(す)", applied: "음독 (ざん)", kunDef: "のこる: 남다", exampleJp: "パーティーに行けなくて残念でした。", exampleKo: "파티에 갈 수 없어서 아쉬웠습니다." },
+          { char: "念", huneum: "생각할 념", on: "ネン", kun: "おも(う)", applied: "음독 (ねん)", kunDef: "おもう: 마음속으로 생각하다", exampleJp: "念のため地図を持って行きます。", exampleKo: "혹시 몰라서 지도를 가지고 갑니다." }
+        ]),
+        makeKanaEntry(
+          "n4_s10", "ぜひ", "ぜひ", ["제히"], "꼭, 부디", "부사",
+          "히라가나 강조·권유 부사",
+          "상대에게 초청·부탁·권유를 할 때 진심을 담아 '꼭, 부디'라고 말할 때 씁니다.",
+          "今度ぜひ遊びに来てください。",
+          "다음에 꼭 놀러 오세요."
+        ),
+        makeKanaEntry(
+          "n4_s11", "アルバイト", "あるばいと", ["아루바이토"], "아르바이트", "외래어·명사",
+          "가타카나 외래어 (독일어 Arbeit)",
+          "일본어에서 학생·프리터 등의 파트타임 일을 가리키는 필수 외래어입니다.",
+          "コンビニでアルバイトをしています。",
+          "편의점에서 아르바이트를 하고 있습니다."
+        ),
+        makeKanaEntry(
+          "n4_s12", "おつかれさまでした", "おつかれさまでした", ["오츠카레사마데시타"], "수고하셨습니다", "관용 표현",
+          "히라가나 노고·인사 관용 표현",
+          "일이 끝났거나 동료·후배·선배의 노고를 위로할 때 쓰는 핵심 인사말입니다. (お疲れ様でした)",
+          "今日も一日、お疲れ様でした。",
+          "오늘 하루도 수고하셨습니다."
+        ),
+        makeKanjiEntry("n4_s13", "決める", "きめる", ["키메루", "기메루"], "정하다, 결정하다", "동사·2그룹", [
+          { char: "決", huneum: "결단할 결", on: "ケツ", kun: "き(める)・き(まる)", applied: "훈독 (きめる)", kunDef: "きめる: 스스로 선택해 정하다", exampleJp: "夏休みの行き先を決めました。", exampleKo: "여름방학 목적지를 정했습니다." }
+        ]),
+        makeKanjiEntry("n4_s14", "細かい", "こまかい", ["코마카이", "고마까이"], "잘잘하다, 세밀하다", "い형용사", [
+          { char: "細", huneum: "가늘 세", on: "サイ", kun: "ほそ(い)・こま(かい)", applied: "훈독 (こまかい)", kunDef: "こまかい: 알갱이나 내용이 잘고 세밀하다", exampleJp: "細かいところまでよく気をつけます。", exampleKo: "세세한 부분까지 잘 신경 씁니다." }
+        ]),
+        makeKanjiEntry("n4_s15", "大切", "たいせつ", ["타이세츠", "다이세쯔"], "소중하다, 중요하다", "な형용사", [
+          { char: "大", huneum: "큰 대", on: "ダイ・タイ", kun: "おお(きい)", applied: "음독 (たい)", kunDef: "おおきい: 크다", exampleJp: "家族との時間が一番大切です。", exampleKo: "가족과의 시간이 가장 소중합니다." },
+          { char: "切", huneum: "끊을 절", on: "セツ・サイ", kun: "き(る)", applied: "음독 (せつ)", kunDef: "きる: 자르다, 긴요하다", exampleJp: "大切な約束を忘れません。", exampleKo: "소중한 약속을 잊지 않습니다." }
+        ]),
+        makeKanaEntry(
+          "n4_s16", "もちろん", "もちろん", ["모치론", "모찌론"], "물론", "부사",
+          "히라가나 부사",
+          "당연한 긍정이나 동의를 나타낼 때 쓰는 부사입니다.",
+          "もちろん、手伝いますよ。",
+          "물론이죠, 도와드릴게요."
+        ),
+        makeKanjiEntry("n4_s17", "届く", "とどく", ["토도쿠", "도도꾸"], "도착하다, 닿다", "동사·1그룹", [
+          { char: "届", huneum: "이를 개", on: "カイ", kun: "とど(く)・とど(ける)", applied: "훈독 (とどく)", kunDef: "とどく: 편지·택배 등이 제자리에 도착하다", exampleJp: "注文した荷物が届きました。", exampleKo: "주문한 짐이 도착했습니다." }
+        ]),
+        makeKanaEntry(
+          "n4_s18", "プレゼント", "ぷれぜんと", ["푸레젠토"], "선물", "외래어·명사",
+          "가타카나 외래어 (present)",
+          "선물을 뜻하는 가타카나 명사입니다.",
+          "誕生日にプレゼントをもらいました。",
+          "생일에 선물을 받았습니다."
+        ),
+        makeKanaEntry(
+          "n4_s19", "ちょうど", "ちょうど", ["쵸오도", "초도"], "마침, 딱", "부사",
+          "히라가나 정도·일치 부사",
+          "시간·금액·조건 등이 꼭 알맞을 때 쓰는 부사입니다.",
+          "ちょうどいいタイミングでした。",
+          "마침 좋은 타이밍이었습니다."
+        ),
+        makeKanaEntry(
+          "n4_s20", "それに", "それに", ["소레니"], "게다가, 게다가 또", "접속사",
+          "히라가나 첨가 접속사",
+          "앞선 이유나 사실에 덧붙여 다른 이유·장점을 추가할 때 씁니다.",
+          "この店は安いし、それに味もいいです。",
+          "이 가게는 싸고, 게다가 맛도 좋습니다."
+        )
       ],
 
       N3: [
-        {
-          id: "n3_1", word: "解決", reading: "かいけつ", korPron: ["카이케츠", "가이께쯔"], meaning: "해결",
-          kanji: [
-            { char: "解", huneum: "풀 해", on: "カイ・ゲ", kun: "と(く)・と(ける)", applied: "음독 (かい)", kunDef: "とく: 문제를 풀다, 매듭을 풀다", exampleJp: "難しい問題がやっと解決しました。", exampleKo: "어려운 문제가 겨우 해결되었습니다." },
-            { char: "決", huneum: "결단할 결", on: "ケツ", kun: "き(める)・き(まる)", applied: "음독 (けつ)", kunDef: "きめる: 결정하다, 정하다", exampleJp: "話し合って解決策を見つけます。", exampleKo: "서로 대화해서 해결책을 찾습니다." }
-          ]
-        },
-        {
-          id: "n3_2", word: "確認", reading: "かくにん", korPron: ["카쿠닌", "가꾸닌"], meaning: "확인",
-          kanji: [
-            { char: "確", huneum: "굳을 확", on: "カク", kun: "たし(か)・たし(かめる)", applied: "음독 (かく)", kunDef: "たしかめる: 확실히 알아보다", exampleJp: "出発前に荷物を確認してください。", exampleKo: "출발 전에 짐을 확인해 주세요." },
-            { char: "認", huneum: "알 인", on: "ニン", kun: "みと(める)", applied: "음독 (にん)", kunDef: "みとめる: 인정하다, 알아보다", exampleJp: "メールの内容を確認しました。", exampleKo: "이메일 내용을 확인했습니다." }
-          ]
-        },
-        {
-          id: "n3_3", word: "環境", reading: "かんきょう", korPron: ["칸쿄오", "간꾜"], meaning: "환경",
-          kanji: [
-            { char: "環", huneum: "고리 환", on: "カン", kun: "わ", applied: "음독 (かん)", kunDef: "わ: 둥근 고리, 둘러싸다", exampleJp: "地球の環境を守るために努力します。", exampleKo: "지구 환경을 지키기 위해 노력합니다." },
-            { char: "境", huneum: "지경 경", on: "キョウ・ケイ", kun: "さかい", applied: "음독 (きょう)", kunDef: "さかい: 경계, 처한 상황", exampleJp: "静かで勉強しやすい環境です。", exampleKo: "조용하고 공부하기 좋은 환경입니다." }
-          ]
-        },
-        {
-          id: "n3_4", word: "期待", reading: "きたい", korPron: ["키타이", "기다이"], meaning: "기대",
-          kanji: [
-            { char: "期", huneum: "기약할 기", on: "キ・ゴ", kun: "き", applied: "음독 (き)", kunDef: "き: 정해진 시기, 기한", exampleJp: "新しい映画の公開を期待しています。", exampleKo: "새 영화의 개봉을 기대하고 있습니다." },
-            { char: "待", huneum: "기다릴 대", on: "タイ", kun: "ま(つ)", applied: "음독 (たい)", kunDef: "まつ: 기다리다", exampleJp: "期待以上の結果が出ました。", exampleKo: "기대 이상의 결과가 나왔습니다." }
-          ]
-        },
-        {
-          id: "n3_5", word: "協力", reading: "きょうりょく", korPron: ["쿄오료쿠", "꾜료꾸"], meaning: "협력",
-          kanji: [
-            { char: "協", huneum: "화합할 협", on: "キョウ", kun: "かな(う)", applied: "음독 (きょう)", kunDef: "かなう: 마음이 맞다, 힘을 합치다", exampleJp: "みんなで協力して作業を進めます。", exampleKo: "모두가 협력해서 작업을 진행합니다." },
-            { char: "力", huneum: "힘 력", on: "リョク・リキ", kun: "ちから", applied: "음독 (りょく)", kunDef: "ちから: 힘, 능력", exampleJp: "ご協力ありがとうございます。", exampleKo: "협력해 주셔서 감사합니다." }
-          ]
-        },
-        {
-          id: "n3_6", word: "印象", reading: "いんしょう", korPron: ["인쇼오", "인쇼"], meaning: "인상",
-          kanji: [
-            { char: "印", huneum: "도장 인", on: "イン", kun: "しるし", applied: "음독 (いん)", kunDef: "しるし: 표시, 흔적, 도장", exampleJp: "第一印象がとても良かったです。", exampleKo: "첫인상이 매우 좋았습니다." },
-            { char: "象", huneum: "코끼리 상", on: "ショウ・ゾウ", kun: "かたど(る)", applied: "음독 (しょう)", kunDef: "かたどる: 모양을 본뜨다", exampleJp: "その言葉が強く印象に残っています。", exampleKo: "그 말이 강하게 인상에 남아 있습니다." }
-          ]
-        },
-        {
-          id: "n3_7", word: "影響", reading: "えいきょう", korPron: ["에이쿄오", "에이꾜"], meaning: "영향",
-          kanji: [
-            { char: "影", huneum: "그림자 영", on: "エイ", kun: "かげ", applied: "음독 (えい)", kunDef: "かげ: 그림자, 모습", exampleJp: "台風の影響で電車が止まりました。", exampleKo: "태풍의 영향으로 전철이 멈췄습니다." },
-            { char: "響", huneum: "울릴 향", on: "キョウ", kun: "ひび(く)", applied: "음독 (きょう)", kunDef: "ひびく: 소리가 울리다, 영향을 미치다", exampleJp: "音楽が心に深く響きました。", exampleKo: "음악이 마음에 깊이 울렸습니다." }
-          ]
-        },
-        {
-          id: "n3_8", word: "表現", reading: "ひょうげん", korPron: ["효오겐", "효겐"], meaning: "표현",
-          kanji: [
-            { char: "表", huneum: "겉 표", on: "ヒョウ", kun: "おもて・あらわ(す)", applied: "음독 (ひょう)", kunDef: "あらわす: 겉으로 드러내다", exampleJp: "気持ちを言葉で表現するのは難しいです。", exampleKo: "마음을 말로 표현하는 것은 어렵습니다." },
-            { char: "現", huneum: "나타날 현", on: "ゲン", kun: "あらわ(れる)", applied: "음독 (げん)", kunDef: "あらわれる: 모습이 나타나다", exampleJp: "豊かな表現力を身につけたいです。", exampleKo: "풍부한 표현력을 갖추고 싶습니다." }
-          ]
-        },
-        {
-          id: "n3_9", word: "判断", reading: "はんだん", korPron: ["한단"], meaning: "판단",
-          kanji: [
-            { char: "判", huneum: "판단할 판", on: "ハン・バン", kun: "わか(る)", applied: "음독 (はん)", kunDef: "わかる: 분별하다, 판별하다", exampleJp: "状況を冷静に判断します。", exampleKo: "상황을 냉정하게 판단합니다." },
-            { char: "断", huneum: "끊을 단", on: "ダン", kun: "た(つ)・ことわ(る)", applied: "음독 (だん)", kunDef: "ことわる: 거절하다 / たつ: 끊다", exampleJp: "自分の判断を信じて行動しました。", exampleKo: "자신의 판단을 믿고 행동했습니다." }
-          ]
-        },
-        {
-          id: "n3_10", word: "責任", reading: "せきにん", korPron: ["세키닌", "세끼닌"], meaning: "책임",
-          kanji: [
-            { char: "責", huneum: "꾸짖을 책", on: "セキ", kun: "せ(める)", applied: "음독 (せき)", kunDef: "せめる: 책망하다, 탓하다", exampleJp: "最後まで責任を持ってやり遂げます。", exampleKo: "끝까지 책임을 가지고 완수하겠습니다." },
-            { char: "任", huneum: "맡길 임", on: "ニン", kun: "まか(せる)", applied: "음독 (にん)", kunDef: "まかせる: 일을 맡기다", exampleJp: "責任感が強い人だと信頼されています。", exampleKo: "책임감이 강한 사람이라고 신뢰받고 있습니다." }
-          ]
-        }
+        makeKanjiEntry("n3_s01", "解決", "かいけつ", ["카이케츠", "가이께쯔"], "해결", "명사·3그룹동사", [
+          { char: "解", huneum: "풀 해", on: "カイ・ゲ", kun: "と(く)・と(ける)", applied: "음독 (かい)", kunDef: "とく: 문제를 풀다, 매듭을 풀다", exampleJp: "難しい問題がやっと解決しました。", exampleKo: "어려운 문제가 겨우 해결되었습니다." },
+          { char: "決", huneum: "결단할 결", on: "ケツ", kun: "き(める)・き(まる)", applied: "음독 (けつ)", kunDef: "きめる: 결정하다", exampleJp: "話し合って解決策を見つけます。", exampleKo: "서로 대화해서 해결책을 찾습니다." }
+        ]),
+        makeKanjiEntry("n3_s02", "懐かしい", "なつかしい", ["나츠카시이", "나쯔까시이"], "그립다", "い형용사", [
+          { char: "懐", huneum: "품 회", on: "カイ", kun: "なつ(かしい)・ふところ", applied: "훈독 (なつかしい)", kunDef: "なつかしい: 과거의 사람·장소·추억이 그립다", exampleJp: "古い写真を見て、子供の頃を懐かしく思った。", exampleKo: "오래된 사진을 보고 어린 시절이 그립다고 느꼈다." }
+        ]),
+        makeKanjiEntry("n3_s03", "熱心", "ねっしん", ["넷신", "네신"], "열심이다, 열성적이다", "な형용사", [
+          { char: "熱", huneum: "더울 열", on: "ネツ", kun: "あつ(い)", applied: "음독 (ねっ)", kunDef: "あつい: 뜨겁다, 열렬하다", exampleJp: "彼女はいつも熱心に勉強している。", exampleKo: "그녀는 항상 열심으로 공부하고 있다." },
+          { char: "心", huneum: "마음 심", on: "シン", kun: "こころ", applied: "음독 (しん)", kunDef: "こころ: 마음", exampleJp: "熱心な指導のおかげで合格できた。", exampleKo: "열성적인 지도 덕분에 합격할 수 있었다." }
+        ]),
+        makeKanaEntry(
+          "n3_s04", "わざと", "わざと", ["와자토", "와자또"], "일부러, 고의로", "부사",
+          "히라가나 의도 부사",
+          "우연이나 실수가 아니라 의도를 가지고 일부러 한 행동임을 나타냅니다.",
+          "わざと間違えたわけではありません。",
+          "일부러 틀린 것은 아닙니다."
+        ),
+        makeKanjiEntry("n3_s05", "伸ばす", "のばす", ["노바스", "노바쓰"], "늘리다, 뻗다", "동사·1그룹", [
+          { char: "伸", huneum: "펼 신", on: "シン", kun: "の(びる)・の(ばす)", applied: "훈독 (のばす)", kunDef: "のばす: 길이·시간·실력 등을 늘리다", exampleJp: "スピーキング力を伸ばしたいです。", exampleKo: "스피킹 실력을 늘리고 싶습니다." }
+        ]),
+        makeKanaEntry(
+          "n3_s06", "したがって", "したがって", ["시타갓테"], "따라서, 그러므로", "접속사",
+          "히라가나 논리·귀결 접속사",
+          "앞선 전제나 조건으로부터 자연스럽게 도출되는 결과를 이끄는 중급 접속사입니다.",
+          "需要が増えた。したがって、生産量も上げる。",
+          "수요가 늘었다. 따라서 생산량도 늘린다."
+        ),
+        makeKanjiEntry("n3_s07", "貧しい", "まずしい", ["마즈시이"], "가난하다, 빈곤하다", "い형용사", [
+          { char: "貧", huneum: "가난할 빈", on: "ヒン・ビン", kun: "まず(しい)", applied: "훈독 (まずしい)", kunDef: "まずしい: 재물이나 여건이 부족하다", exampleJp: "昔は貧しい家庭も少なくなかった。", exampleKo: "옛날에는 가난한 가정도 적지 않았다." }
+        ]),
+        makeKanaEntry(
+          "n3_s08", "せっかく", "せっかく", ["셋카쿠", "세카쿠"], "애써, 모처럼", "부사",
+          "히라가나 상황·기회 부사",
+          "어렵게 마련된 기회나 들인 노력을 아깝지 않게 살리자는 뉘앙스를 담습니다.",
+          "せっかく来たのだから最後まで見よう。",
+          "모처럼 왔으니 끝까지 보자."
+        ),
+        makeKanaEntry(
+          "n3_s09", "スケジュール", "すけじゅーる", ["스케쥬우루", "스케주루"], "스케줄, 일정", "외래어·명사",
+          "가타카나 외래어 (schedule)",
+          "일정표를 뜻하는 N3급 실용 외래어입니다.",
+          "来週のスケジュールを確認してください。",
+          "다음 주 일정을 확인해 주세요."
+        ),
+        makeKanjiEntry("n3_s10", "増える", "ふえる", ["후에루"], "늘어나다, 증가하다", "동사·2그룹", [
+          { char: "増", huneum: "더할 증", on: "ゾウ", kun: "ふ(える)・ふ(やす)", applied: "훈독 (ふえる)", kunDef: "ふえる: 수나 양이 많아지다 (자동사)", exampleJp: "外国人観光客がどんどん増えている。", exampleKo: "외국인 관광객이 점점 늘어나고 있다." }
+        ]),
+        makeKanjiEntry("n3_s11", "豊富", "ほうふ", ["호오후", "호후"], "풍부하다", "な형용사", [
+          { char: "豊", huneum: "풍년 풍", on: "ホウ", kun: "ゆた(か)", applied: "음독 (ほう)", kunDef: "ゆたか: 넉넉하고 풍부하다", exampleJp: "この地域は自然が豊富です。", exampleKo: "이 지역은 자연이 풍부합니다." },
+          { char: "富", huneum: "부자 부", on: "フ・フウ", kun: "と(む)・とみ", applied: "음독 (ふ)", kunDef: "とみ: 재물, 풍요로움", exampleJp: "豊富な経験を持つスタッフがいる。", exampleKo: "풍부한 경험을 가진 스태프가 있다." }
+        ]),
+        makeKanaEntry(
+          "n3_s12", "すっかり", "すっかり", ["숫카리", "수카리"], "완전히, 싹", "부사",
+          "히라가나 완전 변화 부사",
+          "상태나 기분이 남김없이 완전히 바뀌었음을 나타냅니다.",
+          "春の陽気になってすっかり暖かくなった。",
+          "봄 날씨가 되면서 완전히 따뜻해졌다."
+        ),
+        makeKanaEntry(
+          "n3_s13", "おかげさまで", "おかげさまで", ["오카게사마데"], "덕분에", "관용 표현",
+          "히라가나 감사·안부 관용 표현",
+          "타인의 도움이나 배려에 감사하며 '덕분입니다'라고 답할 때 쓰는 상용 표현입니다. (お陰様で)",
+          "おかげさまで元気になりました。",
+          "덕분에 건강해졌습니다."
+        ),
+        makeKanjiEntry("n3_s14", "迷う", "まよう", ["마요우"], "망설이다, 길을 잃다", "동사·1그룹", [
+          { char: "迷", huneum: "미혹할 미", on: "メイ", kun: "まよ(う)", applied: "훈독 (まよう)", kunDef: "まよう: 판단을 못해 망설이거나 길을 헤매다", exampleJp: "進路についてずっと迷っている。", exampleKo: "진로에 대해 계속 망설이고 있다." }
+        ]),
+        makeKanjiEntry("n3_s15", "鋭い", "するどい", ["스루도이"], "날카롭다, 예리하다", "い형용사", [
+          { char: "鋭", huneum: "날카로울 예", on: "エイ", kun: "するど(い)", applied: "훈독 (するどい)", kunDef: "するどい: 칼날이나 감각·지적이 날카롭다", exampleJp: "彼はいつも鋭い質問をする。", exampleKo: "그는 항상 날카로운 질문을 한다." }
+        ])
       ],
 
       N2: [
-        {
-          id: "n2_1", word: "傾向", reading: "けいこう", korPron: ["케이코오", "게이꼬"], meaning: "경향",
-          kanji: [
-            { char: "傾", huneum: "기울 경", on: "ケイ", kun: "かたむ(く)", applied: "음독 (けい)", kunDef: "かたむく: 한쪽으로 기울다", exampleJp: "最近、若者の読書離れの傾向がある。", exampleKo: "최근 젊은이들이 독서에서 멀어지는 경향이 있다." },
-            { char: "向", huneum: "향할 향", on: "コウ", kun: "む(く)・む(かう)", applied: "음독 (こう)", kunDef: "むかう: 방향을 향하다", exampleJp: "試験の出題傾向を分析する。", exampleKo: "시험의 출제 경향을 분석하다." }
-          ]
-        },
-        {
-          id: "n2_2", word: "維持", reading: "いじ", korPron: ["이지"], meaning: "유지",
-          kanji: [
-            { char: "維", huneum: "벼리 유", on: "イ", kun: "つな(ぐ)", applied: "음독 (い)", kunDef: "つなぐ: 얽어 매어 유지하다", exampleJp: "健康を維持するために毎日歩いている。", exampleKo: "건강을 유지하기 위해 매일 걷고 있다." },
-            { char: "持", huneum: "가질 지", on: "ジ", kun: "も(つ)", applied: "음독 (じ)", kunDef: "もつ: 지니다, 보존하다", exampleJp: "現状を維持するだけでは成長できない。", exampleKo: "현상을 유지하는 것만으로는 성장할 수 없다." }
-          ]
-        },
-        {
-          id: "n2_3", word: "把握", reading: "はあく", korPron: ["하아쿠", "하아꾸"], meaning: "파악",
-          kanji: [
-            { char: "把", huneum: "잡을 파", on: "ハ", kun: "と(る)", applied: "음독 (は)", kunDef: "とる: 손에 쥐다, 잡다", exampleJp: "全体の状況を正確に把握する必要がある。", exampleKo: "전체 상황을 정확히 파악할 필요가 있다." },
-            { char: "握", huneum: "쥘 악", on: "アク", kun: "にぎ(る)", applied: "음독 (あく)", kunDef: "にぎる: 주먹으로 꽉 쥐다", exampleJp: "問題の本質を把握して対策を立てる。", exampleKo: "문제의 본질을 파악해 대책을 세우다." }
-          ]
-        },
-        {
-          id: "n2_4", word: "普及", reading: "ふきゅう", korPron: ["후큐우", "후뀨"], meaning: "보급",
-          kanji: [
-            { char: "普", huneum: "넓을 보", on: "フ", kun: "あまね(く)", applied: "음독 (ふ)", kunDef: "あまねく: 널리 두루", exampleJp: "スマートフォンが急速に普及した。", exampleKo: "스마트폰이 급속히 보급되었다." },
-            { char: "及", huneum: "미칠 급", on: "キュウ", kun: "およ(ぶ)・およ(ぼす)", applied: "음독 (きゅう)", kunDef: "およぶ: 영향이 미치다, 이르다", exampleJp: "新しい技術が一般家庭にも普及している。", exampleKo: "새로운 기술이 일반 가정에도 보급되고 있다." }
-          ]
-        },
-        {
-          id: "n2_5", word: "柔軟", reading: "じゅうなん", korPron: ["주우난", "주난"], meaning: "유연함",
-          kanji: [
-            { char: "柔", huneum: "부드러울 유", on: "ジュウ・ニュウ", kun: "やわ(らかい)", applied: "음독 (じゅう)", kunDef: "やわらかい: 부드럽다, 온화하다", exampleJp: "変化に対して柔軟に対応する力が求められる。", exampleKo: "변화에 대해 유연하게 대응하는 능력이 요구된다." },
-            { char: "軟", huneum: "연할 연", on: "ナン", kun: "やわ(らかい)", applied: "음독 (なん)", kunDef: "やわらかい: 연하고 무르다", exampleJp: "柔軟な発想で新しい企画を生み出す。", exampleKo: "유연한 발상으로 새로운 기획을 만들어 내다." }
-          ]
-        }
+        makeKanjiEntry("n2_s01", "把握", "はあく", ["하아쿠", "하아꾸"], "파악", "명사·3그룹동사", [
+          { char: "把", huneum: "잡을 파", on: "ハ", kun: "と(る)", applied: "음독 (は)", kunDef: "とる: 손에 쥐다, 잡다", exampleJp: "全体の状況を正確に把握する必要がある。", exampleKo: "전체 상황을 정확히 파악할 필요가 있다." },
+          { char: "握", huneum: "쥘 악", on: "アク", kun: "にぎ(る)", applied: "음독 (あく)", kunDef: "にぎる: 꽉 쥐다", exampleJp: "問題の本質を把握して対策を立てる。", exampleKo: "문제의 본질을 파악해 대책을 세우다." }
+        ]),
+        makeKanjiEntry("n2_s02", "望ましい", "のぞましい", ["노조마시이"], "바람직하다", "い형용사", [
+          { char: "望", huneum: "바랄 망", on: "ボウ・モウ", kun: "のぞ(む)", applied: "훈독 (のぞましい)", kunDef: "のぞむ: 바라다 / のぞましい: 이상적이고 바람직하다", exampleJp: "早期の合意が望ましいとされている。", exampleKo: "조기 합의가 바람직하다고 여겨진다." }
+        ]),
+        makeKanjiEntry("n2_s03", "柔軟", "じゅうなん", ["주우난", "주난"], "유연하다, 유연함", "な형용사·명사", [
+          { char: "柔", huneum: "부드러울 유", on: "ジュウ・ニュウ", kun: "やわ(らかい)", applied: "음독 (じゅう)", kunDef: "やわらかい: 부드럽다", exampleJp: "変化に柔軟に対応できる力が大切だ。", exampleKo: "변화에 유연하게 대응할 수 있는 힘이 중요하다." },
+          { char: "軟", huneum: "연할 연", on: "ナン", kun: "やわ(らかい)", applied: "음독 (なん)", kunDef: "やわらかい: 연하고 무르다", exampleJp: "柔軟な発想で新しい企画を立てる。", exampleKo: "유연한 발상으로 새로운 기획을 세우다." }
+        ]),
+        makeKanaEntry(
+          "n2_s04", "あくまで", "あくまで", ["아쿠마데"], "끝까지, 어디까지나", "부사",
+          "히라가나 태도·기준 부사",
+          "남의 말이나 상황에 흔들리지 않고 끝까지 고수하거나 기준을 분명히 할 때 씁니다.",
+          "それはあくまで個人の意見です。",
+          "그것은 어디까지나 개인의 의견입니다."
+        ),
+        makeKanjiEntry("n2_s05", "補う", "おぎなう", ["오기나우"], "보충하다, 보완하다", "동사·1그룹", [
+          { char: "補", huneum: "기울 보", on: "ホ", kun: "おぎな(う)", applied: "훈독 (おぎなう)", kunDef: "おぎなう: 부족한 부분을 채워 보충하다", exampleJp: "睡眠不足を休日に補う。", exampleKo: "수면 부족을 휴일에 보충하다." }
+        ]),
+        makeKanaEntry(
+          "n2_s06", "すなわち", "すなわち", ["스나와치"], "즉, 다시 말해", "접속사",
+          "히라가나 정의·환언 접속사 (即ち)",
+          "앞 내용을 다른 표현으로 풀거나 핵심을 요약해 '즉, 다시 말해'라고 연결할 때 씁니다.",
+          "健康管理、すなわち規則正しい生活が基本だ。",
+          "건강 관리, 즉 규칙적인 생활이 기본이다."
+        ),
+        makeKanjiEntry("n2_s07", "乏しい", "とぼしい", ["토보시이", "도보시이"], "부족하다, 드물다", "い형용사", [
+          { char: "乏", huneum: "모자랄 핍", on: "ボウ", kun: "とぼ(しい)", applied: "훈독 (とぼしい)", kunDef: "とぼしい: 자원·경험·상식 등이 모자라다", exampleJp: "まだ実績に乏しい新興企業だ。", exampleKo: "아직 실적이 부족한 신흥 기업이다." }
+        ]),
+        makeKanaEntry(
+          "n2_s08", "ろくに", "ろくに", ["로쿠니"], "제대로, 변변히", "부사",
+          "히라가나 부정 호응 부사",
+          "주로 부정형과 함께 쓰여 '제대로 ~하지 못하다'라는 뜻을 나타냅니다.",
+          "忙しくて、ろくに食事もとれない。",
+          "바빠서 제대로 식사도 못 한다."
+        ),
+        makeKanaEntry(
+          "n2_s09", "メリット", "めりっと", ["메릿토", "메리토"], "장점, 이점", "외래어·명사",
+          "가타카나 외래어 (merit)",
+          "비교·분석·토론 문맥에서 '장점'을 뜻하는 N2 필수 외래어입니다.",
+          "導入のメリットを具体的に説明する。",
+          "도입의 장점을 구체적으로 설명하다."
+        ),
+        makeKanjiEntry("n2_s10", "生じる", "しょうじる", ["쇼오지루", "쇼지루"], "생기다, 발생하다", "동사·3그룹", [
+          { char: "生", huneum: "날 생", on: "セイ・ショウ", kun: "う(まれる)・い(きる)", applied: "음독 (しょう)", kunDef: "うまれる: 생기다, 발생하다", exampleJp: "意見の食い違いが生じることもある。", exampleKo: "의견 차이가 생기기도 한다." }
+        ]),
+        makeKanjiEntry("n2_s11", "曖昧", "あいまい", ["아이마이"], "애매하다, 모호하다", "な형용사", [
+          { char: "曖", huneum: "가릴 애", on: "アイ", kun: "くら(い)", applied: "음독 (あい)", kunDef: "くらい: 어둡고 흐릿하다", exampleJp: "曖昧な返事では相手が困る。", exampleKo: "애매한 대답으로는 상대가 난처해한다." },
+          { char: "昧", huneum: "어두울 매", on: "マイ", kun: "くら(い)", applied: "음독 (まい)", kunDef: "くらい: 사리에 어둡다, 흐리다", exampleJp: "記憶が曖昧で細部が思い出せない。", exampleKo: "기억이 모호해서 세부 사항이 떠오르지 않는다." }
+        ]),
+        makeKanaEntry(
+          "n2_s12", "かえって", "かえって", ["카엣테", "가에떼"], "오히려, 도리어", "부사",
+          "히라가나 역결과 부사",
+          "예상이나 의도와 정반대의 결과가 나타났을 때 '오히려, 도리어'라고 표현합니다.",
+          "急いだせいで、かえって時間がかかった。",
+          "서두른 탓에 오히려 시간이 걸렸다."
+        ),
+        makeKanaEntry(
+          "n2_s13", "〜ざるをえない", "〜ざるをえない", ["자루오에나이"], "~하지 않을 수 없다", "관용 표현",
+          "히라가나 문어·격식 관용 표현 (〜ざるを得ない)",
+          "상황이나 조건상 다른 선택지가 없어 '어쩔 수 없이 ~하다'라는 당위·부득이함을 나타냅니다.",
+          "悪天候のため、計画を変更せざるをえない。",
+          "악천후 때문에 계획을 변경할 수밖에 없다."
+        ),
+        makeKanjiEntry("n2_s14", "削る", "けずる", ["케즈루", "게즈루"], "깎다, 줄이다", "동사·1그룹", [
+          { char: "削", huneum: "깎을 삭", on: "サク", kun: "けず(る)", applied: "훈독 (けずる)", kunDef: "けずる: 물건이나 비용·시간 등을 깎아 줄이다", exampleJp: "無駄な経費を徹底的に削る。", exampleKo: "불필요한 경비를 철저히 줄이다." }
+        ]),
+        makeKanjiEntry("n2_s15", "相応しい", "ふさわしい", ["후사와시이"], "어울리다, 알맞다", "い형용사", [
+          { char: "相", huneum: "서로 상", on: "ソウ・ショウ", kun: "あい", applied: "훈독 (ふさわしい)", kunDef: "ふさわしい: 지위·분위기·실력에 딱 맞다", exampleJp: "リーダーにふさわしい判断力だ。", exampleKo: "리더에 걸맞은 판단력이다." }
+        ])
       ],
 
       N1: [
-        {
-          id: "n1_1", word: "妥協", reading: "だきょう", korPron: ["다쿄오", "다꾜"], meaning: "타협",
-          kanji: [
-            { char: "妥", huneum: "온당할 타", on: "ダ", kun: "おだ(やか)", applied: "음독 (だ)", kunDef: "おだやか: 평온하다, 수긍하다", exampleJp: "品質に関しては一切妥協しない姿勢を貫く。", exampleKo: "품질에 관해서는 일절 타협하지 않는 자세를 관철하다." },
-            { char: "協", huneum: "화합할 협", on: "キョウ", kun: "かな(う)", applied: "음독 (きょう)", kunDef: "かなう: 서로 양보해 합의하다", exampleJp: "双方の譲歩によってようやく妥協が成立した。", exampleKo: "쌍방의 양보로 겨우 타협이 성립되었다." }
-          ]
-        },
-        {
-          id: "n1_2", word: "網羅", reading: "もうら", korPron: ["모오라", "모라"], meaning: "망라",
-          kanji: [
-            { char: "網", huneum: "그물 망", on: "モウ", kun: "あみ", applied: "음독 (もう)", kunDef: "あみ: 그물", exampleJp: "この辞典は重要な専門用語をすべて網羅している。", exampleKo: "이 사전은 중요한 전문 용어를 모두 망라하고 있다." },
-            { char: "羅", huneum: "벌릴 라", on: "ラ", kun: "うすぎぬ", applied: "음독 (ら)", kunDef: "うすぎぬ: 얇은 비단, 넓게 펼치다", exampleJp: "必要なデータを網羅的に収集する。", exampleKo: "필요한 데이터를 망라적으로 수집하다." }
-          ]
-        },
-        {
-          id: "n1_3", word: "培う", reading: "つちかう", korPron: ["츠치카우", "쯔찌까우"], meaning: "기르다, 배양하다",
-          kanji: [
-            { char: "培", huneum: "북돋울 배", on: "バイ", kun: "つちか(う)", applied: "훈독 (つちかう)", kunDef: "つちかう: 식물을 가꾸듯 능력이나 정신을 기르다", exampleJp: "長年の経験によって培われた技術が活きている。", exampleKo: "오랜 경험으로 길러진 기술이 살아 숨 쉬고 있다." }
-          ]
-        },
-        {
-          id: "n1_4", word: "顕著", reading: "けんちょ", korPron: ["켄초", "겐쪼"], meaning: "현저함",
-          kanji: [
-            { char: "顕", huneum: "나타날 현", on: "ケン", kun: "あき(らか)", applied: "음독 (けん)", kunDef: "あきらか: 뚜렷이 드러나다", exampleJp: "都市部と地方の人口格差が顕著になっている。", exampleKo: "도시와 지방의 인구 격차가 현저해지고 있다." },
-            { char: "著", huneum: "나타날 저", on: "チョ", kun: "あらわ(す)・いちじる(しい)", applied: "음독 (ちょ)", kunDef: "いちじるしい: 두드러지다", exampleJp: "薬の効果が顕著に表れた。", exampleKo: "약의 효과가 현저하게 나타났다." }
-          ]
-        },
-        {
-          id: "n1_5", word: "払拭", reading: "ふっしょく", korPron: ["훗쇼쿠", "훗쇼꾸"], meaning: "불식",
-          kanji: [
-            { char: "払", huneum: "떨칠 불", on: "フツ", kun: "はら(う)", applied: "음독 (ふっ)", kunDef: "はらう: 털어내다, 치우다", exampleJp: "過去の失敗に対する不安を完全に払拭する。", exampleKo: "과거 실패에 대한 불안을 완전히 불식하다." },
-            { char: "拭", huneum: "닦을 식", on: "ショク", kun: "ぬぐ(う)・ふ(く)", applied: "음독 (しょく)", kunDef: "ぬぐう: 닦아내다", exampleJp: "不信感を払拭するために丁寧な説明を行った。", exampleKo: "불신감을 불식하기 위해 정중한 설명을 진행했다." }
-          ]
-        }
+        makeKanjiEntry("n1_s01", "妥協", "だきょう", ["다쿄오", "다꾜"], "타협", "명사·3그룹동사", [
+          { char: "妥", huneum: "온당할 타", on: "ダ", kun: "おだ(やか)", applied: "음독 (だ)", kunDef: "おだやか: 온당하다, 수긍하다", exampleJp: "品質に関しては一切妥協しない。", exampleKo: "품질에 관해서는 일절 타협하지 않는다." },
+          { char: "協", huneum: "화합할 협", on: "キョウ", kun: "かな(う)", applied: "음독 (きょう)", kunDef: "かなう: 뜻을 합치다", exampleJp: "双方の譲歩で妥協点を探る。", exampleKo: "쌍방의 양보로 타협점을 찾다." }
+        ]),
+        makeKanjiEntry("n1_s02", "はなはだしい", "はなはだしい", ["하나하다시이"], "심하다, 막심하다", "い형용사", [
+          { char: "甚", huneum: "심할 심", on: "ジン", kun: "はなは(だしい)", applied: "훈독 (はなはだしい)", kunDef: "はなはだしい: 정도가 상식을 벗어나 매우 심하다", exampleJp: "事実と異なる報道は甚だしい誤解を招く。", exampleKo: "사실과 다른 보도는 심한 오해를 부른다." }
+        ]),
+        makeKanjiEntry("n1_s03", "顕著", "けんちょ", ["켄초", "겐쪼"], "현저하다, 뚜렷하다", "な형용사", [
+          { char: "顕", huneum: "나타날 현", on: "ケン", kun: "あき(らか)", applied: "음독 (けん)", kunDef: "あきらか: 뚜렷하게 드러나다", exampleJp: "地域間の格差が顕著になっている。", exampleKo: "지역 간 격차가 현저해지고 있다." },
+          { char: "著", huneum: "나타날 저", on: "チョ", kun: "いちじる(しい)", applied: "음독 (ちょ)", kunDef: "いちじるしい: 두드러지다", exampleJp: "改善の効果が顕著に現れた。", exampleKo: "개선 효과가 뚜렷하게 나타났다." }
+        ]),
+        makeKanaEntry(
+          "n1_s04", "すべからく", "すべからく", ["스베카라쿠", "스베까라꾸"], "모름지기, 응당", "부사",
+          "히라가나 고전 유래 당위 부사",
+          "주로 '〜べし(〜べきだ)'와 호응해 '모름지기 ~해야 한다'는 강한 당위를 나타냅니다.",
+          "公人はすべからく清廉であるべきだ。",
+          "공인은 모름지기 청렴해야 한다."
+        ),
+        makeKanjiEntry("n1_s05", "培う", "つちかう", ["츠치카우", "쯔찌까우"], "기르다, 배양하다", "동사·1그룹", [
+          { char: "培", huneum: "북돋울 배", on: "バイ", kun: "つちか(う)", applied: "훈독 (つちかう)", kunDef: "つちかう: 땅을 북돋우듯 역량이나 신뢰를 기르다", exampleJp: "長年の研鑽によって培われた洞察力だ。", exampleKo: "오랜 연마로 길러진 통찰력이다." }
+        ]),
+        makeKanaEntry(
+          "n1_s06", "ひいては", "ひいては", ["히이테와"], "나아가서는, 결국은", "접속사·연어",
+          "히라가나 파급·귀결 접속 표현 (引いては)",
+          "어떤 현상이나 조치가 개인을 넘어 사회 전체로 파급됨을 이끄는 N1급 접속 표현입니다.",
+          "個人の健康は、ひいては社会全体の活力につながる。",
+          "개인의 건강은 나아가 사회 전체의 활력으로 이어진다."
+        ),
+        makeKanjiEntry("n1_s07", "いさぎよい", "いさぎよい", ["이사기요이"], "깨끗하다, 쿨하다", "い형용사", [
+          { char: "潔", huneum: "깨끗할 결", on: "ケツ", kun: "いさぎよ(い)", applied: "훈독 (いさぎよい)", kunDef: "いさぎよい: 미련이나 구차함이 없이 깨끗하다", exampleJp: "負けを潔く認める姿勢が立派だ。", exampleKo: "패배를 깨끗이 인정하는 자세가 훌륭하다." }
+        ]),
+        makeKanaEntry(
+          "n1_s08", "おのずと", "おのずと", ["오노즈토"], "저절로, 자연스럽게", "부사",
+          "히라가나 자연 귀결 부사 (自ずと)",
+          "억지로 꾸미지 않아도 조건이 갖추어지면 자연스럽게 그리됨을 나타냅니다.",
+          "基本を徹底すれば、おのずと応用が利くようになる。",
+          "기본을 철저히 하면 저절로 응용이 가능해진다."
+        ),
+        makeKanaEntry(
+          "n1_s09", "パラダイム", "ぱらだいむ", ["파라다이무"], "패러다임", "외래어·명사",
+          "가타카나 학술·비평 외래어 (paradigm)",
+          "시대의 지배적인 사고 체계나 틀을 뜻하는 N1급 독해·논술 어휘입니다.",
+          "デジタル化がビジネスのパラダイムを根底から変えた。",
+          "디지털화가 비즈니스의 패러다임을 근본부터 바꾸었다."
+        ),
+        makeKanjiEntry("n1_s10", "覆す", "くつがえす", ["쿠츠가에스", "구쯔가에스"], "뒤집다, 뒤엎다", "동사·1그룹", [
+          { char: "覆", huneum: "뒤집을 복", on: "フク", kun: "くつがえ(す)・くつがえ(る)・おお(う)", applied: "훈독 (くつがえす)", kunDef: "くつがえす: 기존의 설·판세·기록 등을 뒤엎다", exampleJp: "従来の定説を覆す新発見がなされた。", exampleKo: "기존의 정설을 뒤엎는 신발견이 이루어졌다." }
+        ]),
+        makeKanjiEntry("n1_s11", "寡黙", "かもく", ["카모쿠", "가모꾸"], "과묵하다, 말이 없다", "な형용사", [
+          { char: "寡", huneum: "적을 과", on: "カ", kun: "すく(ない)", applied: "음독 (か)", kunDef: "すくない: 적다", exampleJp: "彼は普段は寡黙だが、芯が強い人だ。", exampleKo: "그는 평소에는 과묵하지만 심지가 굳은 사람이다." },
+          { char: "黙", huneum: "잠잠할 묵", on: "モク", kun: "だま(る)", applied: "음독 (もく)", kunDef: "だまる: 입을 다물고 잠자코 있다", exampleJp: "寡黙な職人が黙々と技を磨く。", exampleKo: "과묵한 장인이 묵묵히 기술을 연마한다." }
+        ]),
+        makeKanaEntry(
+          "n1_s12", "ひとえに", "ひとえに", ["히토에니"], "오로지, 한결같이", "부사",
+          "히라가나 전념·기원 부사 (偏に)",
+          "다른 요인을 배제하고 오로지 한 가지 마음이나 힘에 기댄다는 N1급 부사입니다.",
+          "今回の成果は、ひとえに皆様のご尽力によるものです。",
+          "이번 성과는 오로지 여러분의 진력에 따른 것입니다."
+        ),
+        makeKanaEntry(
+          "n1_s13", "〜にたえない", "〜にたえない", ["니타에나이"], "~하기 그지없다, ~할 수 없다", "관용 표현",
+          "히라가나 고급 감정·판단 관용 표현 (〜に堪えない)",
+          "감정(감격·유감)을 주체할 수 없을 때나 판단·감상에 견딜 수 없을 때 쓰는 문어적 표현입니다.",
+          "彼の活躍には感嘆にたえない。",
+          "그의 활약에는 감탄을 금할 수 없다."
+        ),
+        makeKanjiEntry("n1_s14", "携わる", "たずさわる", ["타즈사와루", "다즈사와루"], "관여하다, 종사하다", "동사·1그룹", [
+          { char: "携", huneum: "끌 휴", on: "ケイ", kun: "たずさ(える)・たずさ(わる)", applied: "훈독 (たずさわる)", kunDef: "たずさわる: 일이나 연구·사업에 함께 참여하다", exampleJp: "長年にわたり医療現場に携わってきた。", exampleKo: "오랜 세월에 걸쳐 의료 현장에 종사해 왔다." }
+        ]),
+        makeKanaEntry(
+          "n1_s15", "コンセンサス", "こんせんさす", ["콘센사스", "콘센사쓰"], "합의, 컨센서스", "외래어·명사",
+          "가타카나 외래어 (consensus)",
+          "공론과 합의를 뜻하는 N1급 시사·정책 어휘입니다.",
+          "関係者間のコンセンサス形成が不可欠だ。",
+          "관계자 간의 합의 형성이 필수적이다."
+        )
       ]
     };
 
-    /* 각 급수별 DAY 1~30(최대 600단어 규모) 시뮬레이션 확장 생성기
-       - 기본 내장 단어를 기반으로 DAY 1(20단어) ~ DAY 30(600단어 누적)까지 끊김 없이 학습 가능하도록 구성 */
+    /* 각 급수별 DAY 1~30 (최대 600단어) 누적 단어 생성기
+       - 60단어 씨드 풀을 순환하되, 회차(cycle)가 바뀔 때 시작 오프셋을 섞어
+         같은 DAY라도 매번 명사·동사·형용사·부사·표현·외래어가 골고루 배치되도록 구성 */
     function getFullLevelWords(level) {
-      const base = VOCAB_DATABASE[level] || VOCAB_DATABASE.N4;
+      const base = VOCAB_SEEDS[level] || VOCAB_SEEDS.N4;
       const expanded = [];
       const targetTotal = 600; // 급수당 600단어 (DAY 1 ~ DAY 30, DAY당 20단어 누적)
+      const poolLen = base.length;
 
       for (let i = 0; i < targetTotal; i++) {
-        const template = base[i % base.length];
-        const cycle = Math.floor(i / base.length);
+        const cycle = Math.floor(i / poolLen);
+        const posInCycle = i % poolLen;
+        // 회차마다 시작 위치를 이동시켜 단조로운 반복 방지
+        const seedIndex = (posInCycle + cycle * 7) % poolLen;
+        const template = base[seedIndex];
+
         expanded.push({
           ...template,
           uid: `${level}_${i + 1}`,
           num: i + 1,
-          cycleTag: cycle > 0 ? `복습심화 ${cycle + 1}회차` : null
+          cycleTag: cycle > 0 ? `누적심화 ${cycle + 1}회차` : null
         });
       }
       return expanded;
@@ -941,10 +1060,11 @@
 
       const hiraVal = katakanaToHiragana(clean);
       const targetHira = normalizeText(wordObj.reading);
+      const targetKata = normalizeText(kataToHira(wordObj.reading));
 
-      if (hiraVal === targetHira) return "correct";
+      if (hiraVal === targetHira || clean === targetKata) return "correct";
 
-      // 한글 발음 표기 허용 (예: 준비, じゅんび 등)
+      // 한글 발음 표기 허용 (예: 준비, じゅんび, 토테모 등)
       if (Array.isArray(wordObj.korPron)) {
         const matchedKor = wordObj.korPron.some((kp) => normalizeText(kp) === clean);
         if (matchedKor) return "correct";
@@ -1337,6 +1457,7 @@
 
         const pronStatus = checkPronunciation(w, entry.pron);
         const meanStatus = checkMeaning(w, entry.meaning);
+        const wordHasKanji = hasKanjiChar(w.word) && Array.isArray(w.kanji) && w.kanji.length > 0;
 
         const pronBorderClass =
           pronStatus === "correct"
@@ -1358,59 +1479,93 @@
         // 정답 힌트 표시 (전체 정답 보기 ON일 때, 암기 테스트 모드 아닐 때)
         const showAnswerHint = appState.showAllAnswers && !appState.testMode;
 
-        // 한자 분석 상세 HTML
-        const kanjiDetailHtml = isKanjiOpen
-          ? `
-          <div class="kanji-analysis-panel bg-amber-50/60 border border-amber-200/90 rounded-xl p-3.5 text-sm space-y-3">
-            <div class="flex items-center justify-between border-b border-amber-200/70 pb-2">
-              <div class="flex items-center gap-2">
-                <span class="px-2 py-0.5 text-xs font-bold rounded-md bg-amber-500 text-white">한자 구성 분석</span>
-                <span class="font-bold text-slate-800 jp-font text-base">${w.word}</span>
-                <span class="text-xs text-slate-500">(${w.reading} · ${w.meaning})</span>
-              </div>
-              <button type="button" onclick="toggleSingleKanji('${w.uid}')" class="text-xs font-semibold text-amber-800 hover:underline">
-                접기 ▲
-              </button>
-            </div>
-            <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
-              ${w.kanji
-                .map(
-                  (k) => `
-                <div class="bg-white rounded-xl p-3 border border-amber-200/70 shadow-2xs space-y-1.5">
-                  <div class="flex items-center justify-between">
-                    <div class="flex items-center gap-2">
-                      <span class="text-2xl font-bold text-[#2B3A67] jp-font">${k.char}</span>
-                      <span class="text-sm font-bold text-slate-800">${k.huneum}</span>
-                    </div>
-                    <span class="px-2 py-0.5 text-[11px] font-bold rounded-full bg-indigo-50 text-[#2B3A67] border border-indigo-200">
-                      적용: ${k.applied}
-                    </span>
-                  </div>
-                  <div class="grid grid-cols-2 gap-1.5 text-xs pt-1">
-                    <div class="bg-slate-50 px-2.5 py-1.5 rounded-lg">
-                      <span class="text-slate-400 font-medium">음독:</span>
-                      <span class="font-bold text-slate-700 jp-font ml-1">${k.on}</span>
-                    </div>
-                    <div class="bg-slate-50 px-2.5 py-1.5 rounded-lg">
-                      <span class="text-slate-400 font-medium">훈독:</span>
-                      <span class="font-bold text-slate-700 jp-font ml-1">${k.kun}</span>
-                    </div>
-                  </div>
-                  <div class="text-xs text-slate-600 bg-amber-50/50 px-2.5 py-1.5 rounded-lg">
-                    <span class="font-semibold text-amber-900">훈독 뜻:</span> <span class="jp-font">${k.kunDef}</span>
-                  </div>
-                  <div class="text-xs pt-1 border-t border-slate-100">
-                    <div class="font-medium text-slate-800 jp-font">例) ${k.exampleJp}</div>
-                    <div class="text-slate-500 mt-0.5">${k.exampleKo}</div>
-                  </div>
+        // 한자어 또는 가나(히라가나/가타카나/표현/외래어) 단어 분석 상세 패널 HTML
+        let analysisDetailHtml = "";
+        if (isKanjiOpen) {
+          if (wordHasKanji) {
+            analysisDetailHtml = `
+            <div class="kanji-analysis-panel bg-amber-50/60 border border-amber-200/90 rounded-xl p-3.5 text-sm space-y-3">
+              <div class="flex items-center justify-between border-b border-amber-200/70 pb-2">
+                <div class="flex flex-wrap items-center gap-2">
+                  <span class="px-2 py-0.5 text-xs font-bold rounded-md bg-amber-500 text-white">한자 구성 분석</span>
+                  <span class="px-2 py-0.5 text-[11px] font-semibold rounded-md bg-white text-slate-700 border border-amber-200">${escapeHtml(w.posTag || "한자어")}</span>
+                  <span class="font-bold text-slate-800 jp-font text-base">${w.word}</span>
+                  <span class="text-xs text-slate-500">(${w.reading} · ${w.meaning})</span>
                 </div>
-              `
-                )
-                .join("")}
+                <button type="button" onclick="toggleSingleKanji('${w.uid}')" class="text-xs font-semibold text-amber-800 hover:underline">
+                  접기 ▲
+                </button>
+              </div>
+              <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+                ${w.kanji
+                  .map(
+                    (k) => `
+                  <div class="bg-white rounded-xl p-3 border border-amber-200/70 shadow-2xs space-y-1.5">
+                    <div class="flex items-center justify-between">
+                      <div class="flex items-center gap-2">
+                        <span class="text-2xl font-bold text-[#2B3A67] jp-font">${k.char}</span>
+                        <span class="text-sm font-bold text-slate-800">${k.huneum}</span>
+                      </div>
+                      <span class="px-2 py-0.5 text-[11px] font-bold rounded-full bg-indigo-50 text-[#2B3A67] border border-indigo-200">
+                        적용: ${k.applied}
+                      </span>
+                    </div>
+                    <div class="grid grid-cols-2 gap-1.5 text-xs pt-1">
+                      <div class="bg-slate-50 px-2.5 py-1.5 rounded-lg">
+                        <span class="text-slate-400 font-medium">음독:</span>
+                        <span class="font-bold text-slate-700 jp-font ml-1">${k.on}</span>
+                      </div>
+                      <div class="bg-slate-50 px-2.5 py-1.5 rounded-lg">
+                        <span class="text-slate-400 font-medium">훈독:</span>
+                        <span class="font-bold text-slate-700 jp-font ml-1">${k.kun}</span>
+                      </div>
+                    </div>
+                    <div class="text-xs text-slate-600 bg-amber-50/50 px-2.5 py-1.5 rounded-lg">
+                      <span class="font-semibold text-amber-900">훈독 뜻:</span> <span class="jp-font">${k.kunDef}</span>
+                    </div>
+                    <div class="text-xs pt-1 border-t border-slate-100">
+                      <div class="font-medium text-slate-800 jp-font">例) ${k.exampleJp}</div>
+                      <div class="text-slate-500 mt-0.5">${k.exampleKo}</div>
+                    </div>
+                  </div>
+                `
+                  )
+                  .join("")}
+              </div>
             </div>
-          </div>
-        `
-          : "";
+          `;
+          } else {
+            const info = w.kanaInfo || {
+              scriptType: "가나 표기 어휘",
+              note: "한자를 사용하지 않고 히라가나 또는 가타카나로 표기하는 일본어 어휘입니다.",
+              exampleJp: `${w.word}を使った例文です。`,
+              exampleKo: `${w.meaning}을(를) 사용한 예문입니다.`
+            };
+            analysisDetailHtml = `
+            <div class="kanji-analysis-panel bg-sky-50/70 border border-sky-200/90 rounded-xl p-3.5 text-sm space-y-2.5">
+              <div class="flex items-center justify-between border-b border-sky-200/70 pb-2">
+                <div class="flex flex-wrap items-center gap-2">
+                  <span class="px-2 py-0.5 text-xs font-bold rounded-md bg-sky-600 text-white">품사·어휘 분석</span>
+                  <span class="px-2 py-0.5 text-[11px] font-semibold rounded-md bg-white text-sky-800 border border-sky-200">${escapeHtml(w.posTag || "가나어")}</span>
+                  <span class="font-bold text-slate-800 jp-font text-base">${w.word}</span>
+                  <span class="text-xs text-slate-500">(${w.reading} · ${w.meaning})</span>
+                </div>
+                <button type="button" onclick="toggleSingleKanji('${w.uid}')" class="text-xs font-semibold text-sky-800 hover:underline">
+                  접기 ▲
+                </button>
+              </div>
+              <div class="bg-white rounded-xl p-3 border border-sky-200/70 space-y-2">
+                <div class="text-xs font-bold text-sky-900">${escapeHtml(info.scriptType)}</div>
+                <p class="text-xs sm:text-sm text-slate-700 leading-relaxed">${escapeHtml(info.note)}</p>
+                <div class="text-xs pt-2 border-t border-slate-100">
+                  <div class="font-medium text-slate-800 jp-font">例) ${escapeHtml(info.exampleJp)}</div>
+                  <div class="text-slate-500 mt-0.5">${escapeHtml(info.exampleKo)}</div>
+                </div>
+              </div>
+            </div>
+          `;
+          }
+        }
 
         return `
         <article class="word-item-card bg-white border ${isReviewed ? "border-amber-300 ring-1 ring-amber-200/60" : "border-slate-200/90"} shadow-2xs transition-all">
@@ -1424,8 +1579,17 @@
             </div>
 
             <div class="flex flex-col justify-center">
-              <div class="flex items-baseline gap-2">
+              <div class="flex flex-wrap items-center gap-1.5">
                 <span class="text-2xl sm:text-[22px] font-bold text-slate-900 jp-font tracking-wide">${w.word}</span>
+                ${
+                  w.posTag
+                    ? `<span class="px-1.5 py-0.5 text-[10px] font-bold rounded-md ${
+                        wordHasKanji
+                          ? "bg-amber-50 text-amber-800 border border-amber-200"
+                          : "bg-sky-50 text-sky-800 border border-sky-200"
+                      }">${escapeHtml(w.posTag)}</span>`
+                    : ""
+                }
                 ${
                   showAnswerHint
                     ? `<span class="text-xs font-bold text-indigo-600 jp-font bg-indigo-50 px-2 py-0.5 rounded-md">${w.reading}</span>`
@@ -1528,12 +1692,12 @@
                   : "bg-white text-slate-700 border-slate-300 hover:bg-amber-50 hover:border-amber-300"
               }"
             >
-              <span>한자분석</span>
+              <span>${wordHasKanji ? "한자분석" : "어휘분석"}</span>
               <span>${isKanjiOpen ? "▲" : "▼"}</span>
             </button>
           </div>
 
-          ${kanjiDetailHtml}
+          ${analysisDetailHtml}
         </article>
         `;
       });
@@ -1573,4 +1737,4 @@
     });
   </script>
 </body>
-</html>```
+</html>
